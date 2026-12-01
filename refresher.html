@@ -323,7 +323,7 @@ print("Ada" in customer, "city" in customer)</pre>
 
   <section class="sec" id="review-sec">
     <div class="sec-head"><span class="sec-kicker">// today</span><h2>Review Set</h2></div>
-    <p class="sec-sub">Concepts that are due come first, then ones you have not seen yet, taking turns between tracks. Your answer counts the moment you pick it, so you can stop at any point.</p>
+    <p class="sec-sub">Concepts that are due come first, then ones you have not seen yet, taking turns between tracks. Concepts you answered recently wait for their review date, so a set can be shorter than the size you pick. Your answer counts the moment you pick it, so you can stop at any point.</p>
     <div class="rv-bar">
       <label for="set-size">Questions per set
         <select id="set-size"><option value="6">6</option><option value="12" selected>12</option><option value="20">20</option></select>
@@ -442,7 +442,21 @@ print("Ada" in customer, "city" in customer)</pre>
     var msg = document.getElementById('rv-msg'), start = document.getElementById('start');
     start.disabled = !p.length;
     if (S.cur && S.cur.ids.length && S.cur.i < S.cur.ids.length) { start.textContent = 'Resume your set'; msg.textContent = ''; }
-    else { start.textContent = 'Start a review set'; msg.textContent = !p.length ? 'Include a track first.' : ''; }
+    else { start.textContent = 'Start a review set'; msg.textContent = !p.length ? 'Include a track first.' : shortSetText(p); }
+  }
+  /* Says up front when a set will come out shorter than the size picked: only due and unseen
+     concepts are asked, and recently answered ones wait for their review date. */
+  function shortSetText(p) {
+    var ready = 0, waiting = 0, next = null, size = S.size || 12;
+    p.forEach(function (it) {
+      var r = S.items[it.id];
+      if (!r || r.d <= today()) ready++;
+      else { waiting++; if (!next || r.d < next) next = r.d; }
+    });
+    if (ready >= size || !waiting) return '';
+    if (!ready) return 'Nothing is due right now. The next concept comes back ' + whenText(next) + '.';
+    return ready + ' ready now (due or not seen yet), so this set will have ' + ready + '. The other ' + waiting +
+      ' are waiting for their review dates; the first comes back ' + whenText(next) + '.';
   }
 
   /* ---- track picker ---- */
@@ -635,7 +649,7 @@ print("Ada" in customer, "city" in customer)</pre>
   document.getElementById('start').addEventListener('click', function () { start(false); });
   var sizeSel = document.getElementById('set-size');
   sizeSel.value = String(S.size || 12);
-  sizeSel.addEventListener('change', function () { S.size = +sizeSel.value; save(); });
+  sizeSel.addEventListener('change', function () { S.size = +sizeSel.value; save(); renderStats(); });
 
   /* ---- cheat sheets ---- */
   (function () {
