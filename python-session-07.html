@@ -295,11 +295,12 @@
     <div class="block" id="concept-a">
       <h3>A. How HTTP works: the request/response round trip</h3>
       <p>Every time you load a web page or an app fetches data, the same thing happens under the hood: a <b>client</b> (your browser, or your Python script) sends a <b>request</b> to a <b>server</b>, and the server sends back a <b>response</b>. That conversation runs over <b>HTTP</b> (HyperText Transfer Protocol), the shared language of the web. You point the request at a <b>URL</b>, and when a URL is specifically an address that hands back data for programs to use, we call it an <b>endpoint</b>.</p>
-      <p>Each request carries a <b>method</b>, a single word naming what you want to do. There are four you will meet constantly, and the verb tells you the intent:</p>
+      <p>Each request carries a <b>method</b>, a single word naming what you want to do. There are five you will meet constantly, and the verb tells you the intent:</p>
       <ul class="pts">
         <li><code>GET</code>, <b>read</b> data (fetch a user, a list of jobs). This is the one you will use most, and the default when you just want to look at something.</li>
         <li><code>POST</code>, <b>create</b> or send new data (submit a form, add a record).</li>
-        <li><code>PUT</code>, <b>update</b> or replace something that already exists.</li>
+        <li><code>PUT</code>, <b>replace</b> something that already exists (you send the whole thing).</li>
+        <li><code>PATCH</code>, <b>change part</b> of something that already exists (you send only the fields that change). PUT and PATCH are not interchangeable: a partial body sent with PUT can wipe the fields you left out. The APIs track (Session 3) shows it happening.</li>
         <li><code>DELETE</code>, <b>remove</b> something.</li>
       </ul>
       <p>The server's reply always begins with a <b>status code</b>, a three-digit number that says how it went. You do not memorize all of them, you learn the <b>families</b> by their first digit: <b>2xx</b> means <b>success</b> (200 OK is the classic), <b>4xx</b> means <b>your request was wrong</b>, a client error (404 Not Found is the famous one), and <b>5xx</b> means <b>the server had a problem</b>, not you (500 Internal Server Error). Reading the family first tells you instantly whose fault a failure is: a 4xx means fix your request, a 5xx means the server is broken and retrying later might help. (There is also <b>3xx</b> for redirects, "the thing you want moved, go here instead", which you will meet less often because <code>requests</code> usually follows them for you.)</p>
@@ -366,7 +367,8 @@ print(body["temp"])      <span class="cm"># TypeError: string indices must be in
 text = '{"name": "Ada", "age": 36}'   <span class="cm"># a string holding JSON</span>
 data = json.loads(text)              <span class="cm"># parse -&gt; real dict</span>
 print(data["name"])                  <span class="cm"># -&gt; Ada</span>
-print(json.dumps({"ok": True}))      <span class="cm"># dict -&gt; string -&gt; {"ok": true}</span></code></pre>
+mine = {"ok": True}                  <span class="cm"># a dict made up on the spot: your own data</span>
+print(json.dumps(mine))              <span class="cm"># dict -&gt; JSON string -&gt; {"ok": true}  (Python True becomes JSON true)</span></code></pre>
         </details>
         <label class="did"><input type="checkbox" data-task="3"> I parsed a string and printed a field</label>
       </div>
@@ -382,11 +384,18 @@ print(data["results"][0]["name"]) <span class="cm"># then ["name"] reads its fie
       <p>Read <code>data["results"][0]["name"]</code> as a path: into <b>results</b>, take the <b>first</b> item, read its <b>name</b>. Two more tools from Session 3 carry over. When a key <i>might</i> be missing, <code>.get(key, default)</code> returns the value if present or a fallback if not, instead of raising an error: <code>data.get("count", 0)</code>. And a value keeps whatever <b>type</b> the JSON gave it, so a JSON string like <code>"42"</code> is still a string when you pull it out, and you must <code>int()</code> it before doing math, exactly the string trap from Session 5.</p>
       <div class="task">
         <div class="th"><span class="k">Your turn</span> Navigate a nested structure</div>
-        <p>In VS Code, build this dict: <code>data = {"places": [{"place name": "Beverly Hills", "state": "California"}]}</code>. Print the place name by drilling <code>data["places"][0]["place name"]</code>, then print the state the same way. This is the exact shape you will pull from a live API in your milestone.</p>
+        <p>In VS Code, build this dict (the exact shape you will pull from a live API in your milestone): <code>data = {"post code": "90210", "places": [{"place name": "Beverly Hills", "state": "California", "latitude": "34.0901"}, {"place name": "West Hollywood", "state": "California", "latitude": "34.0900"}]}</code>. Before each print, say the path in words ("into ___, take ___, read ___"). Then: (1) print the post code; (2) print the <b>second</b> place's name; (3) print every place name with a loop; (4) add 1 to the first place's latitude and print it (check its type first); (5) print the value under a <code>"country"</code> key, showing <code>unknown</code> if it isn't there, without raising an error.</p>
         <details><summary>Show reference solution</summary>
-<pre><code>data = {"places": [{"place name": "Beverly Hills", "state": "California"}]}
-print(data["places"][0]["place name"])   <span class="cm"># into places, first item, its name -&gt; Beverly Hills</span>
-print(data["places"][0]["state"])        <span class="cm"># same path, different key -&gt; California</span></code></pre>
+<pre><code>data = {"post code": "90210", "places": [
+    {"place name": "Beverly Hills", "state": "California", "latitude": "34.0901"},
+    {"place name": "West Hollywood", "state": "California", "latitude": "34.0900"}]}
+print(data["post code"])                 <span class="cm"># top level, a plain key -&gt; 90210</span>
+print(data["places"][1]["place name"])   <span class="cm"># into places, SECOND item, its name -&gt; West Hollywood</span>
+for place in data["places"]:             <span class="cm"># a list: loop to reach every item</span>
+    print(place["place name"])           <span class="cm"># -&gt; Beverly Hills, then West Hollywood</span>
+lat = data["places"][0]["latitude"]      <span class="cm"># a STRING ("34.0901"), as the JSON gave it</span>
+print(float(lat) + 1)                    <span class="cm"># convert before math -&gt; 35.0901</span>
+print(data.get("country", "unknown"))    <span class="cm"># no "country" key, so the fallback -&gt; unknown</span></code></pre>
         </details>
         <label class="did"><input type="checkbox" data-task="4"> I drilled into a nested dict</label>
       </div>
@@ -412,7 +421,7 @@ else:
       <p>You have three ways to guard the body, use whichever fits: test <code>response.ok</code>, compare <code>response.status_code == 200</code>, or call <code>response.raise_for_status()</code> to turn a bad status into an exception you can <code>try</code>/<code>except</code>. And because the network itself can fail (no wifi, server down), a real call also belongs inside a <code>try</code>/<code>except</code>: <code>requests</code> raises <code>requests.RequestException</code> (the base type for all its network errors) when it cannot complete the round trip, so catching that keeps a dropped connection from crashing your script.</p>
       <div class="task">
         <div class="th"><span class="k">Your turn</span> The milestone: call a live API and pull fields out</div>
-        <p>This is your Session 7 milestone, run for real in VS Code against a live, no-login endpoint. Write a script that: (1) <code>import</code>s <code>requests</code>; (2) GETs <code>https://api.zippopotam.us/us/90210</code> inside a <code>try</code>/<code>except requests.RequestException</code> so a network error fails gracefully; (3) calls <code>response.raise_for_status()</code> so a bad status is caught too; (4) parses the body with <code>response.json()</code>; and (5) drills into the nested result (the shape you practiced in Concept D) to print the ZIP code, its <b>place name</b> and its <b>state</b>, each on its own labeled line (for example <code>City: Beverly Hills</code>). Build it before peeking. When it runs you will have done the full round trip: request, status check, parse, navigate.</p>
+        <p>This is your Session 7 milestone, run for real in VS Code against a live, no-login endpoint. Write a script that: (1) <code>import</code>s <code>requests</code>; (2) GETs <code>https://api.zippopotam.us/us/90210</code> inside a <code>try</code>/<code>except requests.RequestException</code> so a network error fails gracefully; (3) calls <code>response.raise_for_status()</code> so a bad status is caught too; (4) parses the body with <code>response.json()</code>; then, before writing any paths, <b>look at the shape</b>: open the URL in your browser again or <code>print(data)</code> once, and note which keys sit at the top level and which live inside the <code>places</code> list (always look at the real response before you write code against it); and (5) drills into the nested result (the shape you practiced in Concept D) to print the ZIP code, its <b>place name</b> and its <b>state</b>, each on its own labeled line (for example <code>City: Beverly Hills</code>). Build it before peeking. When it runs you will have done the full round trip: request, status check, parse, navigate.</p>
         <details><summary>Show reference solution</summary>
 <pre><code>import requests             <span class="cm"># the HTTP library you pip-installed in Session 6</span>
 
@@ -759,12 +768,12 @@ else:
   var WRITES = [
     { task: 'Take the string body = \'{"city": "Reno", "temp_c": "18"}\'. Parse it into a dict, print the city, then print the temperature as a number plus 5 (the JSON value came in as text, so convert it before adding).',
       sol: 'import json\n\nbody = \'{"city": "Reno", "temp_c": "18"}\'\ndata = json.loads(body)            # text -> dict\nprint(data["city"])                # -> Reno\nprint(int(data["temp_c"]) + 5)     # the value is text; int() converts it -> 23' },
-    { task: 'Given data = {"results": [{"name": "Ada", "id": 1}, {"name": "Linus", "id": 2}]}, print the name of the SECOND result. Then use .get to print data.get("count", "unknown") (there is no such key).',
+    { task: 'Given data = {"results": [{"name": "Ada", "id": 1}, {"name": "Linus", "id": 2}]}, print the name of the SECOND result. Then print the value under a "count" key, showing "unknown" if that key is not there, without raising an error.',
       sol: 'data = {"results": [{"name": "Ada", "id": 1}, {"name": "Linus", "id": 2}]}\nprint(data["results"][1]["name"])     # second item, its name -> Linus\nprint(data.get("count", "unknown"))   # no "count" key, so the fallback -> unknown' },
-    { task: 'Make a real GET request to https://api.zippopotam.us/us/10001. If response.ok, print the status code and the parsed body (response.json()); otherwise print a failure message with the status code.',
+    { task: 'Make a real GET request to https://api.zippopotam.us/us/10001. If response.ok, print the status code and the parsed body; otherwise print a failure message with the status code.',
       sol: 'import requests\n\nresponse = requests.get("https://api.zippopotam.us/us/10001")\nif response.ok:                       # True for a 2xx success\n    print("status:", response.status_code)\n    print(response.json())            # the parsed body as a Python dict\nelse:\n    print("request failed:", response.status_code)' },
     { task: 'Safely call the GitHub API for a user. Wrap the whole thing in try/except requests.RequestException so a network error fails gracefully. GET https://api.github.com/users/torvalds, call raise_for_status(), parse the JSON, and print the login and public_repos fields (the repo count is live, so it is whatever it is today).',
-      sol: 'import requests\n\ntry:\n    response = requests.get("https://api.github.com/users/torvalds")\n    response.raise_for_status()          # a 4xx/5xx becomes an exception\n    data = response.json()               # parse the body into a dict\n    print(data["login"], "has", data["public_repos"], "public repos")\nexcept requests.RequestException as e:\n    print("could not reach the API:", e)' }
+      sol: 'import requests\n\ntry:\n    response = requests.get("https://api.github.com/users/torvalds")\n    response.raise_for_status()          # a 4xx/5xx becomes an exception\n    data = response.json()               # same as json.loads(response.text), in one call\n    print(data["login"], "has", data["public_repos"], "public repos")\nexcept requests.RequestException as e:\n    print("could not reach the API:", e)' }
   ];
   function buildWrites() {
     var wrap = document.getElementById('writes');
