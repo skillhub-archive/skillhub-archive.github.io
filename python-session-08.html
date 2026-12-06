@@ -391,7 +391,8 @@ else:
 payload = {"title": "Buy dowels", "done": False}       <span class="cm"># the data we want to send</span>
 response = requests.post("https://httpbin.org/post", json=payload)   <span class="cm"># send it as a JSON body</span>
 print(response.status_code)          <span class="cm"># httpbin echoes back with -&gt; 200</span>
-print(response.json()["json"])       <span class="cm"># httpbin returns what we sent under "json" -&gt;</span> <span class="out">{'title': 'Buy dowels', 'done': False}</span></code></pre>
+print(response.json()["json"])       <span class="cm"># httpbin returns what we sent under "json" -&gt;</span> <span class="out">{'done': False, 'title': 'Buy dowels'}</span></code></pre>
+      <p>Notice the keys come back as <code>done</code> then <code>title</code>, not in the order you sent them: httpbin sorts the keys it echoes. That is harmless, because you always reach a value <b>by key</b> (<code>data["title"]</code>), never by position. Key order in JSON carries no meaning, so never write code that depends on it.</p>
       <p>Be honest about what you are seeing: httpbin is an echo service for testing, so it answers <code>200</code> and reflects your payload. A real create endpoint would answer <code>201</code> and return the record it created, but the mechanic you are practicing, <code>json=</code> sends a body and you read the result, is identical.</p>
       <div class="task">
         <div class="th"><span class="k">Your turn</span> Send your first POST</div>
@@ -402,7 +403,7 @@ print(response.json()["json"])       <span class="cm"># httpbin returns what we 
 payload = {"name": "Patrick", "learning": "python"}    <span class="cm"># any dict works</span>
 response = requests.post("https://httpbin.org/post", json=payload)
 print("status:", response.status_code)         <span class="cm"># -&gt; 200 from httpbin</span>
-print("echoed back:", response.json()["json"])  <span class="cm"># -&gt; {'name': 'Patrick', 'learning': 'python'}</span></code></pre>
+print("echoed back:", response.json()["json"])  <span class="cm"># -&gt; {'learning': 'python', 'name': 'Patrick'}  (httpbin sorts the keys)</span></code></pre>
         </details>
         <label class="did"><input type="checkbox" data-task="4"> I sent a POST with a JSON body and saw it echoed back</label>
       </div>
@@ -424,7 +425,7 @@ while True:                                       <span class="cm"># loop foreve
     all_repos.extend(batch)                       <span class="cm"># add all of this page's items to the running list</span>
     if len(batch) &lt; 100:                          <span class="cm"># a short (or empty) page means there is no more</span>
         break                                     <span class="cm"># so stop the loop</span>
-    page = page + 1                               <span class="cm"># otherwise, go get the next page</span>
+    page += 1                                     <span class="cm"># otherwise, go get the next page (short for page = page + 1)</span>
 print(len(all_repos))                             <span class="cm"># now this is the FULL count</span></code></pre>
       <p>Two things to name here. <code>.extend(other)</code> is a list method that adds <b>every</b> item of another list onto this one, unlike <code>.append</code> from Session 3 which adds a single item. And the <b>stop condition</b> is the whole game: you keep going while each page arrives full (its length equals <code>per_page</code>, suggesting more may follow), and you stop the first time a page comes back with <b>fewer</b> items than you asked for, because a short or empty page is the last one. Get that wrong and you either miss data or loop forever.</p>
       <p>Not every API counts pages this way. Some return a <b>cursor</b> or a <code>next</code> URL you follow until there is no "next", and GitHub also sends a <code>Link</code> header carrying the next page's URL. The signal differs but the idea is identical: keep going until the API tells you to stop. One more courtesy: if you request too fast, an API protects itself by replying <b>429 Too Many Requests</b> (a 4xx), often with a <code>Retry-After</code> header saying how many seconds to wait. A polite client slows down or waits that long instead of hammering in a tight loop.</p>
@@ -442,25 +443,29 @@ else:
     url = "https://api.github.com/user/repos"
     all_repos = []
     page = 1
+    ok = True                                    <span class="cm"># flips to False on any failure</span>
     try:
         while True:
             params = {"per_page": 100, "page": page}
             response = requests.get(url, headers=headers, params=params)
             if response.status_code == 401:
                 print("check your token, GitHub returned 401")
+                ok = False
                 break
             response.raise_for_status()          <span class="cm"># any other bad status becomes an exception</span>
             batch = response.json()              <span class="cm"># this page as a list of repo dicts</span>
             all_repos.extend(batch)              <span class="cm"># collect this page</span>
             if len(batch) &lt; 100:                 <span class="cm"># short page means no more pages</span>
                 break
-            page = page + 1                      <span class="cm"># otherwise ask for the next page</span>
-    except requests.RequestException as e:       <span class="cm"># a network failure lands here instead of crashing</span>
-        print("network problem:", e)
+            page += 1                            <span class="cm"># otherwise ask for the next page</span>
+    except requests.RequestException as e:       <span class="cm"># a network failure OR a bad status from raise_for_status</span>
+        print("request failed:", e)
+        ok = False
 
-    print("pulled", len(all_repos), "repos")
-    for repo in all_repos[:5]:                   <span class="cm"># the first few names to eyeball (slice from Session 3)</span>
-        print("-", repo["name"])</code></pre>
+    if ok:                                       <span class="cm"># only report a count when the pull worked</span>
+        print("pulled", len(all_repos), "repos")
+        for repo in all_repos[:5]:               <span class="cm"># the first few names to eyeball (slice from Session 3)</span>
+            print("-", repo["name"])</code></pre>
         </details>
         <label class="did"><input type="checkbox" data-task="5"> I authenticated and pulled every page of my repos</label>
       </div>
@@ -795,9 +800,9 @@ else:
     { task: 'Given a variable status holding an HTTP status code (an int), print "ok" for 200, "check your token" for 401 or 403, "slow down" for 429, and "other" for anything else.',
       sol: 'status = 401      # change this to 200, 403, 429, 500 to test each branch\n\nif status == 200:\n    print("ok")\nelif status == 401 or status == 403:\n    print("check your token")\nelif status == 429:\n    print("slow down")\nelse:\n    print("other")' },
     { task: 'Send a POST to https://httpbin.org/post with a small JSON body using json=. Print the status code, then print the body httpbin echoes back under the "json" key to confirm your data made the trip. (httpbin is a free echo service for testing; it returns 200 and reflects what you sent.)',
-      sol: 'import requests\n\npayload = {"task": "learn POST", "done": True}\nresponse = requests.post("https://httpbin.org/post", json=payload)\nprint("status:", response.status_code)       # httpbin replies 200\nprint("echoed:", response.json()["json"])     # what httpbin received -> {\'task\': \'learn POST\', \'done\': True}' },
+      sol: 'import requests\n\npayload = {"task": "learn POST", "done": True}\nresponse = requests.post("https://httpbin.org/post", json=payload)\nprint("status:", response.status_code)       # httpbin replies 200\nprint("echoed:", response.json()["json"])     # what httpbin received -> {\'done\': True, \'task\': \'learn POST\'}  (httpbin sorts the keys)' },
     { task: 'The milestone. Read GITHUB_TOKEN from the environment and build the bearer header, then page through https://api.github.com/user/repos with params per_page=100 and a page number that climbs, collecting every repo. Stop when a page returns fewer than 100 items. Wrap the loop in try/except requests.RequestException, handle a 401 with a "check your token" message, and finish by printing the total repo count and the first few names.',
-      sol: 'import requests, os\n\ntoken = os.getenv("GITHUB_TOKEN")\nif not token:                                    # None is falsy, so this catches a missing token\n    print("set GITHUB_TOKEN in your terminal first")\nelse:\n    headers = {"Authorization": f"Bearer {token}"}\n    url = "https://api.github.com/user/repos"\n    all_repos = []\n    page = 1\n    try:\n        while True:\n            params = {"per_page": 100, "page": page}\n            response = requests.get(url, headers=headers, params=params)\n            if response.status_code == 401:\n                print("check your token, GitHub returned 401")\n                break\n            response.raise_for_status()          # any other bad status becomes an exception\n            batch = response.json()              # this page as a list of repo dicts\n            all_repos.extend(batch)              # collect this page\n            if len(batch) < 100:                 # short page means no more pages\n                break\n            page = page + 1                      # otherwise ask for the next page\n    except requests.RequestException as e:\n        print("network problem:", e)\n\n    print("pulled", len(all_repos), "repos")\n    for repo in all_repos[:5]:                   # a few names to eyeball\n        print("-", repo["name"])' }
+      sol: 'import requests, os\n\ntoken = os.getenv("GITHUB_TOKEN")\nif not token:                                    # None is falsy, so this catches a missing token\n    print("set GITHUB_TOKEN in your terminal first")\nelse:\n    headers = {"Authorization": f"Bearer {token}"}\n    url = "https://api.github.com/user/repos"\n    all_repos = []\n    page = 1\n    ok = True                                    # flips to False on any failure\n    try:\n        while True:\n            params = {"per_page": 100, "page": page}\n            response = requests.get(url, headers=headers, params=params)\n            if response.status_code == 401:\n                print("check your token, GitHub returned 401")\n                ok = False\n                break\n            response.raise_for_status()          # any other bad status becomes an exception\n            batch = response.json()              # this page as a list of repo dicts\n            all_repos.extend(batch)              # collect this page\n            if len(batch) < 100:                 # short page means no more pages\n                break\n            page += 1                            # otherwise ask for the next page\n    except requests.RequestException as e:       # a network failure OR a bad status\n        print("request failed:", e)\n        ok = False\n\n    if ok:                                       # only report a count when the pull worked\n        print("pulled", len(all_repos), "repos")\n        for repo in all_repos[:5]:               # a few names to eyeball\n            print("-", repo["name"])' }
   ];
   function buildWrites() {
     var wrap = document.getElementById('writes');
