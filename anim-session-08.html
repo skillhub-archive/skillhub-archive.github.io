@@ -1,0 +1,1295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation Sprint &middot; Session 8: Staging &amp; Camera</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127916;</text></svg>">
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+<style>
+  /* Palette: playhead vermilion accent, light-table amber milestones (--gold), and a
+     teal --echo for the onion-skin colour, which paints diagram dots and never text.
+     Same values as anim-hub.html, plus the feedback pairs a session needs. --bad is a
+     cool crimson on purpose, so a wrong answer never looks like the warm accent. Every
+     text token clears WCAG AA 4.5:1 on every surface it is painted on, in both modes
+     (rule 28). Declared four times: change all four together. */
+  :root {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+      --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+      --accent-soft: #2E1811; --on-accent: #1F0C05;
+      --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+      --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+    --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+    --accent-soft: #2E1811; --on-accent: #1F0C05;
+    --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+    --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Session NN // Level N", so this has to
+     reach everything rather than just code blocks. Both properties are INHERITED, so
+     declaring them on body covers every element, including any that take var(--mono)
+     from an inline style attribute, which no selector list can ever reach. The form
+     controls are named explicitly because browsers do not inherit font properties
+     into them. This replaced a hand-maintained selector list on 2026-09-10, after
+     that list was found stale on four tracks at once: an enumeration that has to be
+     extended by hand every time a selector takes var(--mono) will always drift. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px 90px; }
+
+  header.hero { padding: 30px 0 24px; border-bottom: 1px solid var(--border); }
+  .topnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .crumb { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hublink { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .hublink:hover { color: var(--accent); border-color: var(--accent); }
+  h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.08; margin: 6px 0 12px; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+  .goal { font-size: 17px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+  .milestone { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); background: var(--gold-soft); border-radius: 9px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent); font-weight: 600; }
+  .milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .howto { margin-top: 22px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .howto .ic { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 16px; flex: none; }
+  .howto p { margin: 0; font-size: 14px; color: var(--ink); }
+  .howto p + p { margin-top: 9px; }
+  .howto b { color: var(--accent); }
+
+  .prog { margin-top: 18px; display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .prog .p { text-align: center; }
+  .prog .p .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prog .p .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-top: 2px; }
+  .prog .reset { background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+  .prog .reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .save-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-hint { font-size: 12px; color: var(--ink-faint); }
+
+  .sec { margin-top: 46px; }
+  .sec > .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .sec > .sh .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 4px 9px; border-radius: 7px; letter-spacing: .04em; }
+  .sec > .sh h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .sec > .sh .part-reset { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; letter-spacing: .03em; flex: none; }
+  .sec > .sh .part-reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .sec > .sub { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; max-width: 70ch; }
+
+  .block { margin-bottom: 26px; }
+  .block h3 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .block p { margin: 0 0 12px; color: var(--ink-soft); }
+  .block p b, .block li b { color: var(--ink); }
+  ul.pts { margin: 0 0 12px; padding-left: 20px; }
+  ul.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--ink); overflow-wrap: anywhere; }
+
+  pre { margin: 0 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; display: block; }
+  /* Rule 28, semantic half: --ink-faint is for text that is MEANT to recede.
+     .cm carries every explanatory annotation inside a transcript ("three are open",
+     "one line, wrapped here"), which the learner has to read, so it takes a
+     prose-weight token. */
+  .cm { color: var(--ink-soft); }
+  /* an emphasised line inside a transcript-style box (family class, unused here) */
+  .cmd { color: var(--accent); font-weight: 700; }
+  .filebox { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+  .filebox .fbh { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .filebox pre { margin: 0; border: none; border-radius: 0; }
+
+  /* per-platform instruction rows (Windows / macOS / Linux), so a learner on any system can follow (rule 27) */
+  .shells { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .srow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 13px; align-items: baseline; }
+  .srow + .srow { border-top: 1px dashed var(--border); }
+  .srow .sl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .srow code { background: none; padding: 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 620px) { .srow { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* a small table: cmdlets, path shortcuts, SYNTAX marks, Bash equivalents */
+  .fam { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .frow { display: grid; grid-template-columns: 62px 200px 1fr; gap: 12px; padding: 9px 13px; align-items: baseline; }
+  .frow + .frow { border-top: 1px dashed var(--border); }
+  .frow .fc { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--gold); }
+  .frow .fn { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .frow .fd { font-size: 13px; color: var(--ink-soft); }
+  .frow.lbl .fc, .frow.lbl .fn, .frow.lbl .fd { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; }
+  @media (max-width: 680px) { .frow { grid-template-columns: 62px 1fr; } .frow .fd { grid-column: 1 / -1; } }
+
+  /* a wider first column, for rows whose first cell is a name or a SYNTAX fragment
+     ([[-Path] <string[]>]) rather than a short word. Same tokens as .fam (rule 28). */
+  .fam.wide .frow { grid-template-columns: 190px 200px 1fr; }
+  .fam.wide .frow .fc { font-size: 12.5px; word-break: break-word; }
+  @media (max-width: 760px) { .fam.wide .frow { grid-template-columns: 1fr; gap: 3px; } }
+
+  .task { border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, var(--border)); background: var(--gold-soft); border-radius: 12px; padding: 16px 18px; margin: 4px 0 6px; }
+  .task .th { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+  .task .th .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--gold-bright) 22%, transparent); padding: 2px 7px; border-radius: 5px; }
+  .task p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+  .task ol, .task ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink); }
+  .task li { margin-bottom: 4px; }
+  .task details { margin-top: 8px; }
+  .task summary { cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--gold); user-select: none; }
+  .task details pre { margin-top: 10px; }
+  .task .did { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13.5px; cursor: pointer; color: var(--ink); font-weight: 600; user-select: none; }
+  .task .did input { width: 17px; height: 17px; accent-color: var(--good); cursor: pointer; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 15px; box-shadow: var(--shadow); }
+  .card .ch { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+  .card .cn { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .card .cd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-left: auto; }
+  .card .prompt { font-size: 15.5px; font-weight: 600; margin: 2px 0 12px; }
+
+  /* the grey "before you predict" box on a predict drill */
+  .scen { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; margin: 0 0 11px; font-size: 12.5px; color: var(--ink-soft); }
+  .scen .sch { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 6px; }
+  .scen pre { margin: 0; background: none; border: none; padding: 0; }
+  .scen pre code { font-size: 12.5px; line-height: 1.65; }
+
+  .ans-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  input.pred { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); }
+  input.pred:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.code { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); resize: vertical; tab-size: 4; }
+  textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.primary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.good.on { background: var(--good); color: var(--on-accent); }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+
+  .reveal { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+  .reveal.show { display: block; }
+  .reveal .verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .reveal.right .verdict { color: var(--good); }
+  .reveal.wrong .verdict { color: var(--bad); }
+  .reveal .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 4px; }
+  .reveal p { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+  .reveal .selfgrade { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  /* Rule 28: this reads "After comparing yours with the reference:" and tells the learner
+     WHEN to press the two self-grade buttons, so it is an instruction, not a label. */
+  .reveal .sg-q { font-size: 13px; color: var(--ink-soft); }
+
+  /* Parsons: two side-by-side columns, decided once for this whole track. Tiles are
+     short sentences and wrap, so they always fit. minmax(0, 1fr) rather than 1fr so a
+     track can never be pushed wider than the card. */
+  .parsons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+  .pcol { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px; min-height: 130px; min-width: 0; }
+  .pcol .pcl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-bottom: 8px; display: block; }
+  .pline { display: block; width: 100%; text-align: left; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; cursor: pointer; color: var(--ink); white-space: pre; overflow-x: auto; }
+  .pline:hover { border-color: var(--accent); }
+  .pcol.sol .pline { border-left: 3px solid var(--accent); }
+  @media (max-width: 560px) { .parsons { grid-template-columns: minmax(0, 1fr); } }
+
+  /* faded blanks (narrowed to 12ch for this track's one-word answers, below) */
+  .faded pre { position: relative; }
+  input.blank { font-family: var(--mono); font-size: 13px; width: 22ch; text-align: center; padding: 1px 4px; border: none; border-bottom: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); border-radius: 3px 3px 0 0; }
+  input.blank:focus { outline: none; background: var(--accent-soft); }
+  input.blank.ok { border-color: var(--good); background: var(--good-soft); }
+  input.blank.no { border-color: var(--bad); background: var(--bad-soft); }
+
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 11px 14px; font-family: var(--sans); font-size: 14.5px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .opt .key { font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none; }
+  .pt { font-family: var(--mono); font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--good-soft); border-color: var(--good); }
+  .opt.correct .key { color: var(--good); }
+  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt.wrong .key { color: var(--bad); }
+  .opt.dim { opacity: .5; }
+
+  .deck { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+  .flashcard { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; user-select: none; }
+  .flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .flashcard .side-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .flashcard .fc-front { font-size: 18px; font-weight: 600; color: var(--ink); max-width: 48ch; }
+  .flashcard .fc-back { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 10px 16px; border-radius: 9px; max-width: 52ch; }
+  /* Rule 28: "tap card to reveal the answer" / "Did you recall it?" are the deck's
+     interaction instructions, which the learner has to read at least once. */
+  .flashcard .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .deck-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .deck-meta { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+  .deck-meta b { color: var(--ink); }
+  .deck-done { font-size: 15px; color: var(--good); font-weight: 600; }
+
+  .finalmsg { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+  .note { font-size: 13px; color: var(--ink-soft); background: var(--surface-2); border-radius: 9px; padding: 10px 14px; margin-bottom: 16px; border: 1px dashed var(--border); }
+  .note b { color: var(--ink); }
+  /* A collapsible .note (inherited from the API track's engine, unused in S1 but kept
+     so the component stays in the track's shared CSS): its summary must read as
+     clickable. Its text stays --ink-soft / --ink, both prose-weight (rule 28). */
+  details.note summary { cursor: pointer; }
+  details.note p { margin: 10px 0; }
+  details.note pre { background: var(--surface); }
+  /* Rule 28, semantic half: the footer holds the 15-minute review assignment,
+     which is an instruction, not a receding label. Prose-weight token. */
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .prog { grid-template-columns: repeat(2, 1fr); }
+    .prog .reset { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* A .note box may carry a kicker line (family class). */
+  .note .nk { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .note pre { margin: 8px 0; background: var(--surface); }
+  /* family class, unused here */
+  .sel-hint { font-size: 13px; color: var(--ink-soft); }
+  /* ---- Animation track additions. This subject's tiles, blanks and reference answers
+     are sentences, not code, so they wrap and use the reading font. ---- */
+  .pline { white-space: normal; font-family: var(--sans); font-size: 13.5px; line-height: 1.45; }
+  .reveal pre code, .card > pre code { white-space: pre-wrap; }
+  .reveal pre code { font-family: var(--sans); font-size: 13.5px; }
+  p.fill { margin: 0 0 12px; line-height: 2.3; font-size: 14.5px; color: var(--ink); }
+  p.fill input.blank { width: 12ch; }
+  .task a, .note a, .block p a { color: var(--accent); }
+  /* Rule 28: a caption explains what a diagram shows, so it is prose-weight. */
+  .cap { font-size: 12.5px; color: var(--ink-soft); margin: -4px 0 12px; }
+  /* A sketch of the Dreams screen: Stage above, Timeline below. Not a screenshot. */
+  .screen { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; background: var(--surface); max-width: 520px; }
+  .scr-stage { position: relative; height: 110px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .scr-time { position: relative; height: 74px; padding: 30px 14px 0; }
+  .scr-lab { position: absolute; top: 8px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .scr-tc { position: absolute; bottom: 8px; left: 12px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .scr-dot { position: absolute; top: 44px; left: 46%; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
+  .scr-track { height: 26px; border: 1px dashed var(--border); border-radius: 6px; padding: 3px; }
+  .scr-bar { display: block; height: 100%; width: 100%; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-family: var(--mono); font-size: 10.5px; line-height: 18px; padding-left: 8px; overflow: hidden; white-space: nowrap; }
+  .scr-ph { position: absolute; top: 22px; bottom: 6px; left: 46%; width: 2px; background: var(--accent); }
+  /* One second of film, every sixth frame. */
+  .filmstrip { display: flex; border: 2px solid var(--ink-faint); border-radius: 6px; overflow: hidden; margin: 0 0 10px; background: var(--surface-2); }
+  .filmstrip .cell { flex: 1; min-width: 0; padding: 12px 4px 8px; border-right: 1px solid var(--border); font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); text-align: center; }
+  .filmstrip .cell:last-child { border-right: none; }
+  .filmstrip .fdot { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-bottom: 8px; }
+  /* Spacing strips: where the dot is on five frames in a row. */
+  .spacing { position: relative; height: 66px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
+  .spacing .lab { position: absolute; top: 7px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+  .spacing b { position: absolute; bottom: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+  .spacing b.cool { background: var(--echo); }
+  /* Session 8 diagrams. Three layers of a scene, seen as bands, before and after a pan. */
+  .scene { position: relative; height: 130px; border: 1px solid var(--border); border-radius: 10px; margin: 0 0 6px; overflow: hidden; background: var(--surface-2); max-width: 560px; }
+  .scene .lab { position: absolute; top: 7px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+  .scene .bg { position: absolute; bottom: 34px; height: 44px; width: 120px; border-radius: 60px 60px 0 0; background: var(--border); }
+  .scene .mid { position: absolute; bottom: 18px; width: 18px; height: 46px; border-radius: 9px 9px 3px 3px; background: var(--accent); }
+  .scene .fg { position: absolute; bottom: 0; width: 70px; height: 52px; border-radius: 35px 35px 0 0; background: var(--ink-faint); }
+  .scene .gr { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: var(--border); }
+  .frlab { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin: 8px 0 4px; }
+  .stack { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; background: var(--surface); max-width: 520px; }
+  .stack .row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px dashed var(--border); font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .stack .row:last-child { border-bottom: none; }
+  .stack .nm { flex: 0 0 96px; color: var(--ink); }
+  .stack .lane { position: relative; flex: 1; min-width: 0; height: 18px; border-radius: 4px; background: var(--accent-soft); }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<div class="wrap">
+  <header class="hero">
+    <div class="topnav">
+      <div class="crumb">Session 08 // Level 4 &middot; Character &amp; Scene</div>
+      <!-- lh-theme:toggle:start -->
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      <script>
+        /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+        (function () {
+          var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+          if (!btn || !root) return;
+          var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+          function system() { return mq && mq.matches ? 'dark' : 'light'; }
+          function chosen() {
+            try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+          }
+          function choose(t) {
+            mem = t;
+            try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+          }
+          function render() {
+            var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+            if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+            btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+            btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+          }
+          btn.addEventListener('click', function () {
+            var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+            choose(next === system() ? null : next);
+            render();
+          });
+          if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+          if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+          render();
+        })();
+      </script>
+      <!-- lh-theme:toggle:end -->
+      <a class="hublink" href="anim-hub.html" target="_blank" rel="noopener">&#8617; Hub</a>
+    </div>
+    <h1>Staging &amp; Camera</h1>
+    <p class="goal">You can make things move. Now the question is whether anyone can tell what they are looking at. Staging is the craft of arranging a shot so that its one idea is unmistakable: where the character is, what shape it makes, what is behind and in front of it, and where the audience&rsquo;s eye goes. Today you learn to test a pose with its silhouette, push it for appeal, build a scene in layers, and move the &ldquo;camera&rdquo; through it.</p>
+    <span class="milestone"><span class="flag">Milestone</span> Build a staged shot with one deliberate pan or push-in.</span>
+
+    <div class="howto">
+      <span class="ic">24</span>
+      <div>
+        <p><b>Keep your iPad beside this page, with Procreate Dreams open, and a pencil and paper too.</b> This is a workbook, not a reading: you read a short idea here, then make it. Two of today&rsquo;s tasks are drawing on paper.</p>
+        <p><b>You need:</b> an iPad on iPadOS 16.3 or later and Procreate Dreams, a paid app from the App Store that you buy once, with no subscription. An Apple Pencil is what these steps assume. This session builds most on <a href="anim-session-05.html" target="_blank" rel="noopener">Session 5</a> (several Drawings on several tracks, and grouping) and <a href="anim-session-04.html" target="_blank" rel="noopener">Session 4</a> (choosing an easing).</p>
+      </div>
+    </div>
+
+    <div class="prog">
+      <div class="p"><div class="n"><span id="c-tasks">0</span>/6</div><div class="l">Hands-on done</div></div>
+      <div class="p"><div class="n"><span id="c-drills">0</span>/<span id="c-drills-total">10</span></div><div class="l">Drills correct</div></div>
+      <div class="p"><div class="n"><span id="c-cards">0</span>/<span id="c-cards-total">15</span></div><div class="l">Cards mastered</div></div>
+      <div class="p"><div class="n"><span id="c-writes">0</span>/<span id="c-writes-total">4</span></div><div class="l">Write-its done</div></div>
+      <div class="p"><div class="n"><span id="c-quiz">0</span>/<span id="c-quiz-total">6</span></div><div class="l">Quiz correct</div></div>
+      <button class="reset" id="reset-all">reset</button>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole sprint).</span>
+    </div>
+  </header>
+
+  <!-- ============ PART 1: LEARN & DO ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 1</span><h2>Learn &amp; Do</h2><button class="part-reset" id="reset-part-1">&#8635; reset part</button></div>
+    <p class="sub">Short concept, then immediately your turn, on the iPad. Tick each box once you have done the task, not just read it.</p>
+
+    <div class="note"><b>How the app steps on this page were written.</b> Every button name and tap below comes from Procreate&rsquo;s own <a href="https://help.procreate.com/dreams/handbook/introduction" target="_blank" rel="noopener">Procreate Dreams Handbook</a>, read in December 2026 for Procreate Dreams 2.1. The steps were written from the handbook and were not run on an iPad for this workbook. If your screen does not match a step, trust the handbook page linked in that task&rsquo;s hint: Procreate keeps it up to date. The ideas (staging, silhouette, appeal, depth, what a camera move is for) do not depend on the app at all.</div>
+
+    <div class="block" id="concept-a">
+      <h3>A. Staging: one idea per shot</h3>
+      <p>A <b>shot</b> is one continuous piece of film, seen from one point of view. <b>Staging</b> is presenting the idea of a shot so clearly that nobody can miss it. The rule that everything else hangs on: <b>one idea per shot</b>. A shot can be &ldquo;she sees the letter&rdquo;, or &ldquo;he slips&rdquo;, or &ldquo;the house is empty&rdquo;. It cannot be all three.</p>
+      <p>Once you know the idea, staging is a matter of steering the eye to it. The tools are few:</p>
+      <ul class="pts">
+        <li><b>Position.</b> Put the thing that matters where there is room around it, not buried in a corner or pressed against an edge.</li>
+        <li><b>Size.</b> What matters most is usually biggest, or closest.</li>
+        <li><b>Contrast.</b> The eye goes to what differs: the one dark shape on a light ground, the one colour among greys.</li>
+        <li><b>Movement.</b> The eye goes to what moves. If two things move at once, the audience has to choose, so let one thing move at a time and keep the rest still.</li>
+        <li><b>Empty space.</b> Leave room in front of a character for it to look into or walk into.</li>
+      </ul>
+      <p>The test of staging is speed. An audience takes a second or two to read a shot. If they have to search the picture for the idea, the staging has failed, however good the animation is.</p>
+    </div>
+
+    <div class="block" id="concept-b">
+      <h3>B. The silhouette test</h3>
+      <p>The oldest check in animation is to fill the character in solid black and ask whether the pose still reads. That black shape is the <b>silhouette</b>. If you can still tell what the character is doing, the pose is clear. If it has turned into a lump, the audience will struggle too, because the outline of a shape is what the eye reads first.</p>
+      <p>Poses fail the test for one main reason: the interesting parts are drawn <b>in front of the body</b>, where the silhouette swallows them. A hand holding a cup in front of the chest vanishes. The same hand held out to the side, with empty space between arm and body, reads at once. Animators call that empty space between parts <b>negative space</b>, and a clear pose has plenty of it. The test works from any angle, front, side or back, as long as the parts that matter are clear of the body.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> One action, two silhouettes</div>
+        <ol>
+          <li>On paper, draw a simple character, a stick figure with a little thickness is enough, <b>pointing at a star</b>. Draw it facing you, with the star between you and it, so that the pointing arm comes straight out towards the viewer: a short stub drawn over the chest.</li>
+          <li>Beside it, draw the same character pointing at a star off to one side, turned side on, with the arm stretched out away from the body.</li>
+          <li>Fill both figures in solid black.</li>
+          <li>Hold the page at arm&rsquo;s length. Which one is still pointing?</li>
+        </ol>
+        <details><summary>Hint</summary><p>Do not add detail to rescue the first drawing. The point of the test is that detail does not survive: only the outline does. If the second one is still unclear, open up more space between the arm and the body, and between the legs. If your first one still reads as pointing, the arm is not really in front of the body: redraw it shorter and over the chest.</p></details>
+        <details><summary>What done looks like</summary><p>Two black shapes. The first is a blob with a head: the arm is lost inside the body. The second has an arm you could not mistake for anything else, with clear space above and below it. Same character, same action, and only one of them is staged.</p></details>
+        <label class="did"><input type="checkbox" data-task="1"> I drew one action two ways and blacked them in</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-c">
+      <h3>C. Appeal and exaggeration</h3>
+      <p>Staging is itself one of the twelve principles of animation. Two more of them work on the pose itself. <b>Exaggeration</b> is pushing a pose, an action or an expression further than it would go in life. It is not about making things silly. A pose copied exactly from life tends to look weak on screen, and pushing it is how you make it read at the speed a shot allows. A lean becomes a bigger lean. A reach becomes a stretch.</p>
+      <p><b>Appeal</b> is what makes a character worth watching: clear, simple shapes, a design you can read at a glance, and poses with a definite line through them. It does not mean cute. A good villain has appeal. A muddle of small, even, fussy shapes does not.</p>
+      <p>A practical way to find the right amount is to overshoot on purpose. Draw the pose as you first think of it, then push it twice as far, then push it until it breaks. The best version is usually the one just before the break, and it is almost always further than your first try.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Push it three times</div>
+        <ol>
+          <li>On paper, draw a coin on the ground and your character <b>leaning forward to look at it</b>, as you would naturally draw it. Label it 1.</li>
+          <li>Draw it again with everything pushed about twice as far: more lean, the neck stretched, the back curved in one clear line from heel to head. Label it 2.</li>
+          <li>Draw it a third time, pushed until it is plainly too much: about to fall over. Label it 3.</li>
+          <li>Black in all three. Look away, then glance at each for one second, or show them to someone for a second each, and pick the one that reads fastest without looking broken.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Look for one line that runs through the whole body, from the feet to the top of the head. Animators call it the line of action. In a strong pose it is a single curve. In a weak one it wobbles or stands straight. Pushing the pose mostly means pushing that line.</p></details>
+        <details><summary>What done looks like</summary><p>Three versions of one pose and a decision. Most people pick the second, and find that the first, which felt right when they drew it, now looks as if the character is barely interested. That gap between what feels like enough and what reads as enough is why exaggeration is a principle.</p></details>
+        <label class="did"><input type="checkbox" data-task="2"> I pushed one pose three times and chose the one that reads fastest</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-d">
+      <h3>D. Layers: foreground, midground, background</h3>
+      <p>A flat picture can still feel deep. The usual way is to build the scene from three <b>layers</b>, each a separate piece of content:</p>
+      <div class="stack" aria-hidden="true">
+        <div class="row"><span class="nm">Foreground</span><span class="lane"></span></div>
+        <div class="row"><span class="nm">Midground</span><span class="lane"></span></div>
+        <div class="row"><span class="nm">Background</span><span class="lane"></span></div>
+      </div>
+      <p class="cap">Three tracks for three layers. In Dreams the top track is drawn in front, as you saw in Session 5, so the foreground goes on top and the background at the bottom.</p>
+      <ul class="pts">
+        <li><b>Background:</b> the furthest things, such as sky, hills or a far wall. Pale, soft, low in contrast and light on detail, so that it stays behind.</li>
+        <li><b>Midground:</b> where the action is. The character lives here, with the strongest contrast in the picture.</li>
+        <li><b>Foreground:</b> something close to the viewer, such as a branch, a doorframe or a rock, usually dark, usually at an edge, and usually cut off by the edge of the picture. It frames the action and tells the eye there is space in front of it.</li>
+      </ul>
+      <p>Three things make the layers read as depth: <b>overlap</b> (a near thing covers a far thing), <b>size</b> (near things are bigger) and <b>contrast</b> (near things are usually darker and sharper, far things paler). Use all three in the same direction and a flat screen opens up.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Build a scene in three layers</div>
+        <ol>
+          <li>Make a new movie: <b>Wide screen (16:9)</b>, <b>24</b> FPS, <b>5 seconds</b>, <b>Empty</b>.</li>
+          <li>Give the scene a sky that cannot run out: open <b>Movie settings</b>, then <b>Stage</b>, then <b>Background color</b>, and choose a very pale sky colour.</li>
+          <li>With the Playhead at the very start, tap <b>Create</b>, then <b>Drawing</b>. Paint a <b>background</b>: two or three low hills, filled in solid, a little darker than the sky and still pale. Keep them in the middle of the canvas, stopping well short of its left and right edges. Leave the drawing.</li>
+          <li>Playhead back to the very start, <b>Create</b>, <b>Drawing</b> again. In a strong colour, paint the <b>midground</b>: one simple character, about a third of the height of the canvas, standing a little to the left of the middle, in a pose that would pass the silhouette test. A thick stick figure is fine. Leave the drawing.</li>
+          <li>Playhead to the start, <b>Create</b>, <b>Drawing</b> once more. In a very dark colour, paint a <b>foreground</b>: a large bush or rock sitting on the bottom edge, near the right side. Let it run off the bottom of the canvas, and keep its left and right sides inside the canvas. Leave the drawing.</li>
+          <li>Rename the three bars <b>Background</b>, <b>Midground</b> and <b>Foreground</b> (tap and hold a bar, then <b>Rename</b>). Check their order on the Timeline: Foreground on the top track, Background on the bottom.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The handbook does not say whether a new Drawing&rsquo;s track lands above or below the others, which is why step 6 has you check. If Foreground is not on top, tap the top bar, then tap <b>Create</b> and <b>Track</b>: the handbook says that adds an empty track above the selected one. Tap, hold and drag the Foreground bar up into it. Do the same for the Midground if it needs it. An empty track left behind does no harm. Paint each layer so that it covers its own area solidly: a see-through bush will not hide what is behind it. Keeping the hills and the bush clear of the left and right edges of the canvas matters in Section E, where they slide sideways. If your screen differs from a step, trust the handbook pages, which are <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content" target="_blank" rel="noopener">Content</a>, <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/tracks" target="_blank" rel="noopener">Tracks</a> and <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/tracks-and-content-options" target="_blank" rel="noopener">Track and Content Options</a>.</p></details>
+        <details><summary>What done looks like</summary><p>A still picture with depth in it: a pale sky, pale hills behind, a strong, clear character in the middle, and a dark shape cutting across one corner in front. Three named bars on three tracks, in that order from the bottom up. Your eye goes to the character first.</p></details>
+        <label class="did"><input type="checkbox" data-task="3"> I built a scene from three named layers, in the right order</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-e">
+      <h3>E. A camera move without a camera: the pan</h3>
+      <p>In live action, meaning film shot with a real camera, the camera can turn on the spot, which is a <b>pan</b>, or travel sideways, which is a tracking shot. Animators call both a pan, because on flat artwork both are made the same way: by sliding the picture. Procreate&rsquo;s handbook describes no camera in Dreams. It does not need one, because on a screen there is no difference between the camera moving right and the whole world moving left. <b>A camera move is made by moving the scene the opposite way.</b></p>
+      <p>Moving the scene in layers gives you something a single flat picture cannot. Look out of a train window: the fence by the track flashes past, the trees go by steadily, and the hills on the horizon hardly move. Near things cross your view faster than far things. That effect is <b>parallax</b>, and it is one of the strongest depth cues a moving picture has. It belongs to a camera that travels, like the train. To get it, move each layer a different distance over the same frames: the foreground furthest, the midground less, the background least.</p>
+      <div class="frlab">Before the pan</div>
+      <div class="scene" aria-hidden="true">
+        <span class="bg" style="left:38%"></span><span class="gr"></span><span class="mid" style="left:44%"></span><span class="fg" style="left:74%"></span>
+      </div>
+      <div class="frlab">After a pan to the right</div>
+      <div class="scene" aria-hidden="true">
+        <span class="bg" style="left:32%"></span><span class="gr"></span><span class="mid" style="left:26%"></span><span class="fg" style="left:38%"></span>
+      </div>
+      <p class="cap">The same scene before and after the camera pans to the right. Everything has moved left, by different amounts: the pale hill a little, the character more, the dark foreground shape most of all.</p>
+      <p>A camera has weight too. A real one is carried by a person or a machine, so it starts moving gently and stops gently. Ask Session 4&rsquo;s two questions about the camera itself: at rest before the move, at rest after it. That is <b>Ease in and out</b>.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Pan across your scene</div>
+        <ol>
+          <li>In your three-layer movie, tap <b>Keyframe</b>. For each of the three bars in turn, tap the bar, drag the Playhead to the very start, and tap the <b>Playhead</b>, <b>Move</b>, <b>Move &amp; Scale</b>. Do not move anything yet: these three keyframes are the scene as you painted it.</li>
+          <li>Picture the Stage cut into twenty upright strips of equal width. Tap the <b>Background</b> bar, then tap its keyframe track, the thin track directly under that bar, <b>48 frames after the start</b>. Drag the Playhead along it until the Timecode&rsquo;s last four digits read 02:00, zooming the Timeline in if it skips past. Tap the red keyframe icon, and drag the hills to the left by about <b>one strip</b>.</li>
+          <li>Tap the <b>Midground</b> bar and tap its keyframe track at the same 48 frames. Check the Timecode still reads 02:00, tap the red keyframe icon, and drag the character to the left by about <b>three strips</b>, three times as far as the hills.</li>
+          <li>Tap the <b>Foreground</b> bar, do the same at 48 frames, check the Timecode, and drag the bush to the left by about <b>six strips</b>, twice as far as the character. It should end short of the character and never cover it.</li>
+          <li>Set the easing to <b>Ease in and out</b> on each of the three keyframe tracks in turn: tap and hold between the two keyframes and tap <b>Set easing</b>, or tap and hold the track and tap <b>Set all easings</b>.</li>
+          <li>Pinch quickly inwards on the Timeline so the whole movie fits on screen, and play it.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Keep every drag level, straight to the left. You can drag anywhere on the Stage to move the selected content, and content can go off the edge of the Stage: the handbook calls the area outside it the Backstage. If the end of a layer slides into view, pan a shorter distance. Do not stretch a layer by a side of its bounding box to cover a gap: the handbook says that scales it unevenly. If your screen differs from a step, trust the handbook pages, which are <a href="https://help.procreate.com/dreams/handbook/keyframes-and-performing/keyframes" target="_blank" rel="noopener">Keyframes</a> and <a href="https://help.procreate.com/dreams/handbook/interface-and-gestures/stage" target="_blank" rel="noopener">Stage and Canvas</a>.</p></details>
+        <details><summary>What done looks like</summary><p>Over two seconds the view drifts to the right, starting and stopping gently. The hills barely shift, the character slides across the middle, and the dark bush sweeps past in front. The character has not taken a step: it slides because the camera is passing it. Nothing in the scene is animated, and yet the picture has turned into a place with depth. After the two seconds the picture sits still for the rest of the movie, which is right. Two checks you can make: all three layers stop on the same frame, and with the Playhead 24 frames after the start, halfway, each layer should be about halfway along its own trip.</p></details>
+        <label class="did"><input type="checkbox" data-task="4"> My three layers pan by different amounts, and the scene has depth</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-f">
+      <h3>F. The push-in</h3>
+      <p>A <b>push-in</b> is the camera moving towards its subject, so the subject grows in the picture. It says &ldquo;this matters&rdquo;. It is how a film leans in on a realisation, a decision or a secret. Its opposite, a <b>pull-out</b>, moves away and says &ldquo;look where they are&rdquo; or &ldquo;it is over&rdquo;.</p>
+      <p>Without a camera, a push-in is the whole scene getting <b>bigger</b>, about the point you want the audience to look at. Scaling three layers one by one, and keeping them lined up, is fiddly. This is a job for a <b>group</b>, from Session 5: collect the layers into one item and scale that. The handbook says keyframes can be applied to a group, and a Move &amp; Scale keyframe scales evenly when you drag a corner node.</p>
+      <p>One honest note. Scaling every layer by the same amount is strictly what a zoom lens does. A camera that really travelled forward would make the foreground grow faster than the hills. The even version is the standard shortcut, and it reads as a push-in.</p>
+      <p>A camera move is a statement, so use it once and mean it. A shot that pans, then pushes in, then drifts back is a shot nobody planned. Decide what the move is for, and if you cannot say, leave the camera still. A still shot with good staging is never wrong.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Push in on the character</div>
+        <ol>
+          <li>Go back to the Theater and make a new movie (Wide screen 16:9, 24 FPS, 5 seconds, Empty). Build the three-layer scene again as in Section D, quickly: pale sky, pale hills, character, dark foreground, named and in order. This time put the character in the middle.</li>
+          <li>Tap <b>Multi-select</b>, on the left of the main toolbar, and draw a loop with the Apple Pencil that takes in the three bars. Tap and hold one of them and tap <b>Group</b>. Switch Multi-select off again by tapping the same Multi-select button; the handbook does not spell out how to leave it. (No Apple Pencil? Movie settings, Prefs, Gestures has the switch for using Multi-select with a finger.)</li>
+          <li>In Keyframe mode, tap the <b>Group</b>, drag the Playhead to the very start, and tap the <b>Playhead</b>, <b>Move</b>, <b>Move &amp; Scale</b>.</li>
+          <li>Tap the Group&rsquo;s keyframe track <b>48 frames after the start</b> (02:00) and tap the red keyframe icon. Drag a <b>corner node</b> of the bounding box outwards until the scene is about one and a half times its size; anything from a third bigger to twice the size is fine. The character will have drifted, so then drag the scene until the character is back in the middle of the Stage. If a gap opens at an edge of the Stage, scale the scene up a little more.</li>
+          <li>Set the Group&rsquo;s easing to <b>Ease in and out</b>, fit the whole movie on screen, and play it.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Scaling up pushes the edges of the scene off the Stage, which is what a push-in should do. If the Playhead menu will not give the Group a Move &amp; Scale keyframe, your version of Dreams differs from the handbook&rsquo;s one-line description. Tick the box anyway and do it the long way if you want to see it: ungroup (tap and hold the Group, <b>Ungroup</b>, with Multi-select off), and give each of the three layers the same pair of keyframes, scaling each by the same amount. The handbook pages are <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content" target="_blank" rel="noopener">Content</a> (under &ldquo;Group content&rdquo;) and <a href="https://help.procreate.com/dreams/handbook/interface-and-gestures/multi-select" target="_blank" rel="noopener">Multi-select</a>.</p></details>
+        <details><summary>What done looks like</summary><p>Over two seconds the whole picture swells gently towards the character, who ends up larger and still in the middle, with the hills and the bush crowding off the edges. It feels as if the audience has stepped closer. All three layers grew together, because one keyframe pair on the group did the work.</p></details>
+        <label class="did"><input type="checkbox" data-task="5"> I pushed in on my character by scaling the whole scene</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-g">
+      <h3>G. The milestone: a staged shot with one move</h3>
+      <p>Put it together, starting from the idea and not from the software.</p>
+      <div class="task">
+        <div class="th"><span class="k">Milestone</span> One idea, one move</div>
+        <ol>
+          <li>On paper, write the idea of your shot in one short sentence, such as &ldquo;she spots the kite in the tree&rdquo;. Under it, write which move you will use, a pan or a push-in, and what it is for.</li>
+          <li>Sketch the shot small: where the character is, what the foreground and background are, and where the eye should land. Black in the character to check its silhouette.</li>
+          <li>Build it in Dreams as three named layers, in order.</li>
+          <li>Add your one camera move, over two seconds, on Ease in and out: three sets of keyframes for a pan with parallax, or one pair on a group for a push-in.</li>
+          <li>Play it with the whole movie in view. Then show it to someone and ask what the shot is about. If nobody is there, look away, look back, and write down in one sentence what you see before you re-read your idea. If the answer is your sentence, it is staged.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Reasons that hold up: a pan to reveal something the character is about to see, or to follow where it is looking; a push-in on the moment it notices. Reasons that do not: &ldquo;it looked boring&rdquo;, &ldquo;to show I can&rdquo;. If neither reason fits, change the idea and not the rule: give the shot a moment where the character notices something, and push in on that. The handbook pages are the ones linked in Sections D, E and F; if your screen differs from a step, trust them.</p></details>
+        <details><summary>What done looks like</summary><p>One shot, a few seconds long: a clear character with a readable silhouette, a pale background, a dark foreground, and one camera move that starts and stops gently. You can say the idea of the shot in a sentence and say what the move is for. That is the milestone.</p></details>
+        <label class="did"><input type="checkbox" data-task="6"> I hit the milestone: a staged shot with one deliberate camera move</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 2: PREDICT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 2</span><h2>Predict the Result</h2><button class="part-reset" id="reset-part-2">&#8635; reset part</button></div>
+    <p class="sub">Commit to an answer before you check it. Each drill says what shape of answer it wants. They ramp from staging and silhouette, through layers and depth, to what a camera move does and how far each layer travels.</p>
+    <div class="note"><b>Every drill is at 24 fps.</b> Capital letters do not matter in your answers. Where a drill needs to show you something first, it is in the grey box under the question. A &ldquo;unit&rdquo; is any measure of distance you like.</div>
+    <div id="drills"></div>
+  </section>
+
+  <!-- ============ PART 3: ARRANGE & FILL ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 3</span><h2>Arrange &amp; Fill</h2><button class="part-reset" id="reset-part-3">&#8635; reset part</button></div>
+    <p class="sub">The bridge between recognising and producing. First put the steps of a pan with parallax back in order, then fill the blanks in three short passages.</p>
+
+    <h3 style="font-size:16px;margin:0 0 12px;color:var(--ink-soft)">Reassemble the sequence (Parsons)</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:-4px 0 14px">Tap a scrambled step to move it into your sequence on the right, and tap it again to send it back.</p>
+    <div id="parsons"></div>
+
+    <h3 style="font-size:16px;margin:22px 0 12px;color:var(--ink-soft)">Fill the blanks</h3>
+    <div id="faded"></div>
+  </section>
+
+  <!-- ============ PART 4: WRITE IT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 4</span><h2>Write It Yourself</h2><button class="part-reset" id="reset-part-4">&#8635; reset part</button></div>
+    <p class="sub">No scaffolding now. Write your answer in the box, then reveal the reference to compare. The workbook cannot see your iPad or judge your wording, so the two buttons under each are honest self-tracking: tap <b>Mine worked</b> once yours matches the reference in substance, or <b>Needs another pass</b> to keep going. Try each without scrolling back up to Part 1.</p>
+    <div id="writes"></div>
+  </section>
+
+  <!-- ============ PART 5: FLASHCARDS ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 5</span><h2>Rapid Recall</h2><button class="part-reset" id="reset-part-5">&#8635; reset part</button></div>
+    <p class="sub">The atoms you should be able to summon without thinking, all from this session. Say the answer out loud <i>before</i> you flip the card. "Review again" sends a card to the back of the pile so it keeps coming round until it is automatic.</p>
+    <div class="deck">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0">
+        <span class="side-lbl" id="fc-sidelbl">Prompt &middot; tap to flip</span>
+        <div class="fc-front" id="fc-text" aria-live="polite"></div>
+        <span class="hint" id="fc-hint">tap card to reveal the answer</span>
+      </div>
+      <div class="deck-controls" id="fc-controls" style="display:none">
+        <button class="btn bad sm" id="fc-review">Review again</button>
+        <button class="btn good sm" id="fc-got">Got it</button>
+      </div>
+      <div class="deck-meta">
+        <span>Mastered <b id="fc-mastered">0</b>/<span id="fc-total">15</span></span>
+        <span>In pile <b id="fc-pile">15</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 6: QUICK CHECK ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 6</span><h2>Quick Check</h2><button class="part-reset" id="reset-part-6">&#8635; reset part</button></div>
+    <p class="sub">A short final gate, 6 questions, with the answer options shuffled every time you load the page. The last two are from Sessions 7 and 6, because coming back to an idea after a gap is what makes it stay. If a wrong answer surprises you, use the review link that appears to jump back to the concept it came from.</p>
+    <div id="quiz"></div>
+    <div class="finalmsg" id="final"></div>
+  </section>
+
+  <footer>
+    Session 08 of 10 &middot; Hit the milestone unassisted, then tick <b>S08</b> on your <a href="anim-hub.html" target="_blank" rel="noopener">Hub</a>.
+    <br><br>
+    <b>Your 15-minute review, tomorrow if you can:</b> open your milestone shot and imagine every character filled in solid black. Would the shot still read? Restage it until it would: open up the pose, move the character clear of the foreground, or change what is behind it. Then say what you changed and why. Anything you had to look up goes on a sticky note for next time. For a second explanation of today&rsquo;s ideas, watch the Staging, the Exaggeration and the Appeal sections of <a href="https://www.youtube.com/watch?v=uDqjIdI4bF4" target="_blank" rel="noopener">Alan Becker&rsquo;s 12 Principles of Animation</a>. &middot; Next: <b>Session 9, Full Short Workflow</b>, where you plan and rough out a whole film. That session is still being written; its card on the Hub gets an Open workbook button when it is ready.
+  </footer>
+</div>
+
+<script>
+  var STORE = "anim-s08-workbook-v1";
+  /* Spaced review: Part 6 question 5 comes from Session 7 and question 6 from Session 6,
+     and their review links open those pages (part.ext). Questions 1 to 4 scroll this page. */
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state.tasks) state.tasks = {};
+  if (!state.writes) state.writes = {};
+  if (!state.drills) state.drills = {};
+  if (!state.cards) state.cards = {};
+  if (!state.quiz) state.quiz = {};
+  /* What the learner typed, kept beside the verdicts (2026-10-17): a drill's answer and a
+     write-it's draft come back after a reload, and Export carries them with the rest. */
+  if (!state.drillText) state.drillText = {};
+  if (!state.writeText) state.writeText = {};
+  /* Part 3 persists too, so closing the tab mid-session never discards work.
+     Parsons stores {ok, order}, faded stores {ok, vals}. Neither feeds a counter
+     in the progress strip; that stays at five by deliberate design decision. */
+  if (!state.parsons) state.parsons = {};
+  if (!state.faded) state.faded = {};
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* caseFold is ON for this track: answers are numbers, single letters and short
+     phrases ("constant", "slowing down"), where a capital letter is never the lesson.
+     parenLabels is OFF: nothing this session prints wraps an answer in parentheses.
+     norm() is the family's 2026-09-30 contract, unchanged: curly quotes count as
+     straight, and a trailing . ; or : is forgiven unless nothing would survive. */
+  function norm(s, keepCase) {
+    s = String(s).trim().replace(/\s+/g, ' ');
+    if (!keepCase) s = s.toLowerCase();
+    s = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");   // curly quotes anywhere count as straight (2026-09-30)
+    if (s.length >= 2 && ((s[0] === '"' && s[s.length-1] === '"') || (s[0] === "'" && s[s.length-1] === "'"))) s = s.slice(1, -1);
+    var stripped = s.replace(/[.;:]+$/, '');
+    if (stripped.length) s = stripped;
+    return s;
+  }
+  /* Fill-in blanks. The family comparator, plus an optional per-blank `alt` list of
+     other spellings of the SAME answer. No shipped item uses alt: rule 7 says to
+     write a blank so it has one fill, and the prompts do that. It stays for a later
+     session whose blank has two honest spellings no prompt can settle. */
+  function fadedOk(f, i, val) {
+    function q(s) {
+      s = String(s).trim().replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\s*([(){}\[\],])\s*/g, '$1');
+      if (!f.cs) s = s.toLowerCase();
+      var stripped = s.replace(/[.;:]+$/, '');
+      return stripped.length ? stripped : s;
+    }
+    var cands = [f.ans[i]].concat((f.alt && f.alt[i]) || []);
+    for (var k = 0; k < cands.length; k++) { if (q(val) === q(cands[k])) return true; }
+    return false;
+  }
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  /* The split class (whitespace, comma, period, semicolon, colon, quotes) is the skill
+     contract. Nothing this session prints wraps an answer in other punctuation. */
+  function toks(s) { return String(s).toLowerCase().trim().split(/[\s,.;:"'‘’“”]+/).filter(Boolean); }
+  /* `alt` holds additional accepted spellings of the SAME answer. It never accepts a
+     different answer. One shared comparator so alt reaches set and seq as well. */
+  function matchesOne(d, val, ans) {
+    if (d.type === 'set') { var a = toks(val).sort(), b = toks(ans).sort(); return a.length === b.length && a.every(function (x, k) { return x === b[k]; }); }
+    if (d.type === 'seq') { var p = toks(val), q = toks(ans); return p.length === q.length && p.every(function (x, k) { return x === q[k]; }); }
+    return norm(val, d.cs) === norm(ans, d.cs);
+  }
+
+  function gradeDrill(d, val) {
+    var cands = [d.ans].concat(d.alt || []);
+    for (var i = 0; i < cands.length; i++) { if (matchesOne(d, val, cands[i])) return true; }
+    return false;
+  }
+
+  var drillCorrect = {};
+  function refreshCounters() {
+    var t = 0; for (var k in state.tasks) if (state.tasks[k]) t++;
+    document.getElementById('c-tasks').textContent = t;
+    var d = 0; for (var j in drillCorrect) if (drillCorrect[j]) d++;
+    document.getElementById('c-drills').textContent = d;
+    var w = 0; for (var m in state.writes) if (state.writes[m]) w++;
+    document.getElementById('c-writes').textContent = w;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) {
+    var id = cb.getAttribute('data-task');
+    cb.checked = !!state.tasks[id];
+    cb.addEventListener('change', function () { state.tasks[id] = cb.checked; save(state); refreshCounters(); });
+  });
+
+  /* ---------- Part 2: predict drills ----------
+     Answer-type spread: 5 value, 3 count, 1 seq, 1 set. Every answer is arithmetic or a
+     definition from Part 1, traced by hand. D4 rests on the handbook's sentence that the
+     top of the Timeline is the foreground. All at 24 fps. caseFold is ON (see norm). */
+  var DRILLS = [
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "How many ideas should one shot be staged to put across? Answer with a number.",
+      ans: "1", alt: ["one", "one idea", "1 idea", "just one", "only one", "one idea per shot", "1 idea per shot", "one per shot"],
+      why: "One. Staging is presenting the idea of a shot so clearly that nobody can miss it, and an audience has only a second or two. Two ideas in one shot compete, and both lose." },
+
+    { type: "value", lbl: "two drawings of a character holding up a key",
+      scen: "Pose P   the key is held in front of the chest\nPose Q   the key is held out to the side, at arm's length",
+      ask: "Which pose passes the silhouette test? Answer P or Q.",
+      ans: "Q", alt: ["pose Q", "Q passes"],
+      why: "Q. Filled in black, the key in pose P disappears into the body. In pose Q there is empty space, negative space, between the arm and the body, so the outline alone shows an arm holding something up." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "Two things in a shot start moving at the same moment. Does that make the staging clearer or less clear? Answer clearer or less clear.",
+      ans: "less clear", alt: ["less", "less clear staging", "it is less clear", "unclear", "not clearer"],
+      why: "Less clear. The eye goes to what moves. If two things move at once the audience has to choose between them, so let one thing move at a time and keep the rest still." },
+
+    { type: "seq", lbl: "three layers of a scene",
+      scen: "A   midground\nB   foreground\nC   background",
+      ask: "List the layers in the order of their tracks on the Timeline, from the top track down. Give the letters in order, separated by commas.",
+      ans: "B, A, C", alt: ["BAC", "B, A and C", "B, A, and C", "B then A then C", "B, then A, then C", "B-A-C", "B - A - C", "B > A > C", "B -> A -> C", "B, A, then C"],
+      why: "B, A, C. The top track is drawn in front, so the foreground goes on top, the midground under it, and the background on the bottom track." },
+
+    { type: "set", lbl: "four ways to paint a far-off hill",
+      scen: "A   paler than the character\nB   with strong, dark outlines\nC   with little detail\nD   drawn so that it covers part of the character",
+      ask: "Which of these help the hill stay in the background? Give their letters, separated by commas. Order does not matter.",
+      ans: "A, C", alt: ["A and C", "A & C", "AC", "CA", "A&C", "C&A", "C & A", "A+C", "A + C", "A/C"],
+      why: "A and C. Far things read as far when they are paler, softer and lighter on detail. Strong dark outlines (B) pull a shape forward, and a hill that covers part of the character reads as in front of it (D)." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "The camera is to pan to the right. Which way do you move the scene? Answer left or right.",
+      ans: "left", alt: ["to the left", "the left", "move it left"],
+      why: "Left. On a screen there is no difference between the camera moving right and the world moving left, so a camera move is made by moving the scene the opposite way." },
+
+    { type: "value", lbl: "three layers during a pan",
+      scen: "background\nmidground\nforeground",
+      ask: "Which layer must travel the furthest across the Stage? Answer with the layer's name.",
+      ans: "foreground", alt: ["the foreground", "foreground layer", "the foreground layer"],
+      why: "Foreground. Near things cross your view faster than far things: that is parallax. The foreground moves furthest, the midground less, and the background least." },
+
+    { type: "count", lbl: "a pan with parallax",
+      scen: "background   moves 40 units\nmidground    moves three times as far as the background\nforeground   moves twice as far as the midground",
+      ask: "How many units does the foreground move? Answer with a number.",
+      ans: "240", alt: ["240 units", "two hundred and forty", "two hundred forty"],
+      why: "240. The midground moves 3 times 40, which is 120, and the foreground twice that. All three moves happen over the same frames, so the foreground is also moving fastest." },
+
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "A pan starts at the start of the movie and lasts 2 seconds at 24 fps. How many frames after the start is its second keyframe? Answer with a number.",
+      ans: "48", alt: ["48 frames", "forty-eight", "forty eight", "forty-eight frames"],
+      why: "48. Two seconds at 24 fps is 2 times 24 frames. Every layer gets its second keyframe on that same frame, so the layers start and stop together and only the distances differ." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "A camera move starts from a still shot and ends on a still shot. Which easing does it get? Answer with the easing's name.",
+      ans: "Ease in and out", alt: ["in and out", "ease in and out easing", "ease in out", "ease-in-out", "ease in & out", "ease in and ease out", "ease-in and out", "ease in-out", "ease in/out", "ease-in-and-out", "ease in ease out", "ease in, ease out"],
+      why: "Ease in and out. Ask Session 4's two questions about the camera: at rest before the move, at rest after it. Slow at both ends. A camera has weight, and one that starts and stops dead looks like a mistake." }
+  ];
+  function buildDrills() {
+    var wrap = document.getElementById('drills');
+    document.getElementById('c-drills-total').textContent = DRILLS.length;
+    DRILLS.forEach(function (d, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      var scenHtml = d.scen
+        ? '<div class="scen"><span class="sch">' + esc(d.lbl || 'read this first') + '</span><pre><code>' + esc(d.scen) + '</code></pre></div>'
+        : '';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">D' + (i+1) + '</span><span class="cd">predict</span></div>' +
+        '<div class="prompt">' + esc(d.ask) + '</div>' +
+        scenHtml +
+        (d.code ? '<pre><code>' + esc(d.code) + '</code></pre>' : '') +
+        '<div class="ans-row"><input class="pred" type="text" placeholder="Your answer" />' +
+        '<button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct answer</span><code>' + esc(d.ans) + '</code></p>' +
+        '<p><span class="lbl">Why</span>' + esc(d.why) + '</p></div>';
+      var input = el.querySelector('.pred'), btn = el.querySelector('.btn'), rev = el.querySelector('.reveal');
+      function markDone(ok) {
+        input.disabled = true; btn.disabled = true;
+        if (ok) drillCorrect[i] = true;
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Not a match';
+      }
+      function check() {
+        if (el.dataset.done) return;
+        if (!input.value.trim()) return;
+        el.dataset.done = '1';
+        var ok = gradeDrill(d, input.value);
+        state.drills[i] = ok; state.drillText[i] = input.value; save(state);
+        markDone(ok); refreshCounters();
+      }
+      btn.disabled = true;
+      input.addEventListener('input', function () { if (!el.dataset.done) btn.disabled = !input.value.trim(); });
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+      if (i in state.drills) { el.dataset.done = '1'; input.value = state.drillText[i] || ''; markDone(state.drills[i]); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3a: Parsons ----------
+     ONE item: a pan with parallax, from Section E. Every layer needs its starting
+     keyframe before its second one, and the easing can only be set once both exist.
+     The prompt narrates the order, including background before midground before
+     foreground. */
+  var PARSONS = [
+    { prompt: "Your scene has three layers on three tracks. Pan the camera to the right with parallax, in this order: pin all three layers where they are at the start, then give the background its second keyframe, then the midground, then the foreground, then ease all three, then fit the movie on screen and play.",
+      lines: ["Give each of the three layers a Move & Scale keyframe at the very start.",
+              "48 frames after the start, make a keyframe on the Background and drag it a short way left.",
+              "On the same frame, make a keyframe on the Midground and drag it further left.",
+              "On the same frame, make a keyframe on the Foreground and drag it furthest left.",
+              "Set the easing of all three keyframe tracks to Ease in and out.",
+              "Pinch quickly inwards on the Timeline to fit the whole movie on screen.",
+              "Play it."] }
+  ];
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildParsons() {
+    var wrap = document.getElementById('parsons');
+    PARSONS.forEach(function (p, pi) {
+      var order = shuffle(p.lines);
+      if (order.join('\n') === p.lines.join('\n')) order.reverse();
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">P' + (pi+1) + '</span><span class="cd">arrange</span></div>' +
+        '<div class="prompt">' + esc(p.prompt) + '</div>' +
+        '<div class="parsons"><div class="pcol bank"><span class="pcl">Scrambled steps</span></div>' +
+        '<div class="pcol sol"><span class="pcl">Your sequence (click to add / remove)</span></div></div>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Check order</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct order</span></p><pre><code>' + esc(p.lines.join('\n')) + '</code></pre></div>';
+      var bank = el.querySelector('.bank'), sol = el.querySelector('.sol');
+      var rev = el.querySelector('.reveal'), btn = el.querySelector('.btn.primary');
+      var checked = false; btn.disabled = true;
+      function insertIntoBank(b) {
+        var pos = +b.getAttribute('data-pos');
+        var sibs = bank.querySelectorAll('.pline'), ref = null;
+        for (var i = 0; i < sibs.length; i++) {
+          if (+sibs[i].getAttribute('data-pos') > pos) { ref = sibs[i]; break; }
+        }
+        if (ref) bank.insertBefore(b, ref); else bank.appendChild(b);
+      }
+      function mkLine(text, idx) {
+        var b = document.createElement('button'); b.className = 'pline'; b.textContent = text;
+        b.setAttribute('data-pos', idx);
+        b.addEventListener('click', function () {
+          if (checked) return;
+          if (b.parentNode === bank) sol.appendChild(b); else insertIntoBank(b);
+          btn.disabled = !sol.querySelector('.pline');
+        });
+        bank.appendChild(b);
+      }
+      order.forEach(function (t, idx) { mkLine(t, idx); });
+      /* One path for a live check and for a restore from localStorage, the same
+         shape as the drills' markDone, so the two can never drift apart. */
+      function markParsonsDone(ok) {
+        checked = true; btn.disabled = true;
+        Array.prototype.forEach.call(el.querySelectorAll('.pline'), function (n) { n.style.cursor = 'default'; });
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct order' : '✗ Not yet, compare below';
+      }
+      btn.addEventListener('click', function () {
+        var current = Array.prototype.map.call(sol.querySelectorAll('.pline'), function (n) { return n.textContent; });
+        var ok = current.join('\n') === p.lines.join('\n');
+        state.parsons[pi] = { ok: ok, order: current }; save(state);
+        markParsonsDone(ok);
+      });
+      /* Restore the arrangement the learner left, then replay the checked state.
+         The bank is reshuffled on every load, so this moves lines by their text
+         rather than by position. */
+      var savedP = state.parsons[pi];
+      if (savedP && savedP.order) {
+        savedP.order.forEach(function (text) {
+          var avail = bank.querySelectorAll('.pline');
+          for (var i = 0; i < avail.length; i++) {
+            if (avail[i].textContent === text) { sol.appendChild(avail[i]); break; }
+          }
+        });
+        markParsonsDone(!!savedP.ok);
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3b: faded ----------
+     Blanks are words and numbers in a sentence and render as wrapping prose. Graded
+     with fadedOk(). Each prompt names the form of every blank (digits, or a choice of
+     two words), so each blank has one honest fill and no item needs `alt` (rule 7). */
+  var FADED = [
+    { prompt: "Fill each blank with one word. First blank: silhouette or shadow. Second blank: negative or positive. Third blank: further or less.",
+      code: "A character filled in solid black shows its %%. The empty space between its parts, which keeps a pose readable, is called %% space. Exaggeration means pushing a pose %% than it would go in life.",
+      ans: ["silhouette", "negative", "further"] },
+    { prompt: "Fill each blank with a number, written in digits.",
+      code: "In a pan, the background moves 20 units, the midground moves five times as far, which is %% units, and the foreground moves twice as far as the midground, which is %% units. A camera move lasting 3 seconds at 24 fps takes %% frames.",
+      ans: ["100", "200", "72"] },
+    { prompt: "Fill each blank with one word. First blank: left or right. Second blank: parallax or overlap. Third blank: bigger or smaller.",
+      code: "To pan the camera to the left, you slide the scene to the %%. Near layers crossing the view faster than far ones is called %%. For a push-in, the whole scene gets %%.",
+      ans: ["right", "parallax", "bigger"] }
+  ];
+  function buildFaded() {
+    var wrap = document.getElementById('faded');
+    FADED.forEach(function (f, fi) {
+      var el = document.createElement('div'); el.className = 'card faded';
+      var segs = f.code.split('%%');
+      var html = '<div class="ch"><span class="cn">F' + (fi+1) + '</span><span class="cd">fill</span></div>' +
+        '<div class="prompt">' + esc(f.prompt) + '</div><p class="fill">';
+      segs.forEach(function (s, i) {
+        html += esc(s);
+        if (i < segs.length - 1) html += '<input class="blank" data-bi="' + i + '" spellcheck="false" />';
+      });
+      html += '</p><div style="margin-top:2px"><button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div><p><span class="lbl">Answers</span><code>' +
+        esc(f.ans.join('   ·   ')) + '</code></p></div>';
+      el.innerHTML = html;
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var blanks = el.querySelectorAll('.blank');
+      btn.disabled = true;
+      Array.prototype.forEach.call(blanks, function (bl) { bl.addEventListener('input', function () { btn.disabled = Array.prototype.some.call(blanks, function (b2) { return !b2.value.trim(); }); }); });
+      /* Grades whatever is currently in the blanks, so a live check and a restore
+         from localStorage run the identical path. */
+      function markFadedDone() {
+        btn.disabled = true;
+        var allOk = true;
+        Array.prototype.forEach.call(blanks, function (b, i) {
+          b.disabled = true;
+          var ok = fadedOk(f, i, b.value);
+          b.classList.add(ok ? 'ok' : 'no');
+          if (!ok) allOk = false;
+        });
+        rev.classList.add('show', allOk ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = allOk ? '✓ All blanks correct' : '✗ Check the highlighted blanks';
+        return allOk;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var vals = Array.prototype.map.call(blanks, function (b) { return b.value; });
+        state.faded[fi] = { ok: markFadedDone(), vals: vals }; save(state);
+      });
+      /* Restore what the learner typed into each blank, then re-grade it. */
+      var savedF = state.faded[fi];
+      if (savedF && savedF.vals) {
+        Array.prototype.forEach.call(blanks, function (b, i) { b.value = savedF.vals[i] || ''; });
+        markFadedDone();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 4: write-it ---------- */
+  var WRITES = [
+    { task: "No iPad for this one. A friend's shot shows a character reading a letter, but the letter is a dark envelope held in front of the character's dark coat, the character stands hard against the left edge, and a bird flies across the sky the whole time. Write three staging changes and say what each one fixes.",
+      sol: "1. Hold the letter out to the side, clear of the body, so it reads in silhouette. In front of a dark coat it is swallowed.\n2. Move the character away from the edge, with empty space on the side it is facing, so the eye has room to settle on it.\n3. Take the bird out, or keep it still until the letter has been read. The eye goes to what moves, and the bird is stealing the shot.\n\nWhat matters: one idea (reading the letter), a pose that reads as an outline, and nothing else competing for the eye." },
+    { task: "No iPad for this one. You are staging a shot of a lighthouse keeper looking out to sea. Describe what you would put on each of the three layers, and how you would paint each so that the picture reads as deep.",
+      sol: "Background: the sea and sky, pale, soft, with little detail.\nMidground: the keeper, with the strongest contrast in the picture, in a pose that reads as a silhouette.\nForeground: something close and dark at one edge and cut off by it, such as a railing or the side of the lamp room.\n\nDepth comes from overlap (the railing covers part of the keeper, the keeper covers the sea), size (near things bigger) and contrast (near things darker and sharper, far things paler).\n\nWhat matters: three layers, the action in the middle one, and the near layer darker than the far one." },
+    { task: "From memory, write how you make the camera pan to the right across a three-layer scene in Dreams, with parallax.",
+      sol: "1. In Keyframe mode, give each of the three layers a Move & Scale keyframe at the very start, without moving anything.\n2. Later on the same frame for all three (48 frames after the start, for a two-second pan), make a second keyframe on each layer and drag it to the LEFT: the background a short way, the midground further, the foreground furthest.\n3. Set all three to Ease in and out.\n4. Fit the whole movie on screen and play it.\n\nWhat matters: the scene moves the opposite way to the camera, and near layers move further than far ones over the same frames." },
+    { task: "No iPad for this one. For each of these, say whether you would use a pan, a push-in, or no camera move at all, and give the reason: (1) a character suddenly realises it has left the oven on; (2) a character walks along a street past three shop windows; (3) two characters sit talking on a bench.",
+      sol: "1. A push-in on the character. A push-in says this matters, and the realisation is the idea of the shot.\n2. A pan, following the character, with the shop windows sliding by. The move has a job: keeping the walker in view. (No move is also fair, if the whole walk fits in a still shot.)\n3. No move. Nothing needs revealing or underlining, and a still, well-staged shot is never wrong. (A slow push-in is defensible if the talk is building to something.)\n\nWhat matters: a camera move is a statement, so it needs a reason, and no move is a fair answer." }
+  ];
+  function buildWrites() {
+    var wrap = document.getElementById('writes');
+    document.getElementById('c-writes-total').textContent = WRITES.length;
+    WRITES.forEach(function (w, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">W' + (i+1) + '</span><span class="cd">produce</span></div>' +
+        '<div class="prompt">' + esc(w.task) + '</div>' +
+        '<textarea class="code" placeholder="write your answer here, then reveal the reference and compare"></textarea>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Reveal reference solution</button></div>' +
+        '<div class="reveal"><span class="lbl">Reference answer</span>' +
+        '<pre><code>' + esc(w.sol) + '</code></pre>' +
+        '<div class="selfgrade"><span class="sg-q">After comparing yours with the reference:</span>' +
+        '<button class="btn good sm">Mine worked</button>' +
+        '<button class="btn bad sm">Needs another pass</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = state.writeText[i] || '';
+      ta.addEventListener('input', function () { state.writeText[i] = ta.value; save(state); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault();
+          var s = ta.selectionStart, en = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+        }
+      });
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var grades = el.querySelectorAll('.selfgrade .btn');
+      btn.disabled = true;
+      ta.addEventListener('input', function () { if (!rev.classList.contains('show')) btn.disabled = !ta.value.trim(); });
+      function renderMark() {
+        var done = !!state.writes[i];
+        el.classList.toggle('done', done);
+        grades[0].textContent = done ? '✓ Marked done (tap to undo)' : 'Mine worked';
+        grades[0].classList.toggle('on', done);
+      }
+      btn.addEventListener('click', function () { rev.classList.add('show'); btn.disabled = true; });
+      grades[0].addEventListener('click', function () {
+        state.writes[i] = !state.writes[i]; save(state); renderMark(); refreshCounters();
+      });
+      grades[1].addEventListener('click', function () {
+        if (state.writes[i]) { state.writes[i] = false; save(state); renderMark(); refreshCounters(); }
+        ta.focus();
+      });
+      if (state.writes[i]) { rev.classList.add('show'); btn.disabled = true; }
+      else if (ta.value.trim()) btn.disabled = false;
+      renderMark();
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 5: flashcards ----------
+     Fifteen cards, each an atom taught in Part 1 of THIS session. */
+  var CARDS = [
+    { f: "Staging", b: "presenting the idea of a shot so clearly that nobody can miss it" },
+    { f: "How many ideas to a shot", b: "one" },
+    { f: "Five tools for steering the eye", b: "position, size, contrast, movement, empty space" },
+    { f: "The silhouette test", b: "fill the character in solid black; if the pose still reads, it is clear" },
+    { f: "Negative space", b: "the empty space between the parts of a pose, which lets its outline read" },
+    { f: "Exaggeration", b: "pushing a pose, action or expression further than it would go in life, so it reads fast" },
+    { f: "Appeal", b: "what makes a character worth watching: clear, simple shapes and definite poses; not the same as cute" },
+    { f: "The three layers of a scene, and where the action is", b: "foreground, midground, background; the action is in the midground" },
+    { f: "Three things that make layers read as depth", b: "overlap, size, contrast" },
+    { f: "How to paint a background so it stays back", b: "pale, soft, low in contrast, light on detail" },
+    { f: "A pan, without a camera", b: "the whole scene slides the opposite way to the camera's move" },
+    { f: "Parallax", b: "near things cross the view faster than far things; move the foreground furthest and the background least" },
+    { f: "A push-in, and what it says", b: "the camera moving towards the subject, so the scene gets bigger; it says this matters" },
+    { f: "The easing for a camera move", b: "Ease in and out: a camera has weight, and starts and stops gently" },
+    { f: "When to leave the camera still", b: "whenever you cannot say what the move is for" }
+  ];
+  var pile, mastered, showingBack;
+  var fcCard = document.getElementById('flashcard'), fcText = document.getElementById('fc-text');
+  var fcSide = document.getElementById('fc-sidelbl'), fcHint = document.getElementById('fc-hint');
+  var fcControls = document.getElementById('fc-controls');
+  function initDeck() {
+    pile = CARDS.map(function (c, i) { return i; }).filter(function (i) { return !state.cards[i]; });
+    mastered = 0; for (var mk in state.cards) if (state.cards[mk]) mastered++;
+    showingBack = false;
+    document.getElementById('fc-total').textContent = CARDS.length;
+    document.getElementById('c-cards-total').textContent = CARDS.length;
+    document.getElementById('c-cards').textContent = mastered;
+    document.getElementById('fc-mastered').textContent = mastered;
+    renderCard();
+  }
+  function resetCards() { state.cards = {}; save(state); initDeck(); }
+  function renderCard() {
+    document.getElementById('fc-pile').textContent = pile.length;
+    document.getElementById('fc-mastered').textContent = mastered;
+    document.getElementById('c-cards').textContent = mastered;
+    if (pile.length === 0) {
+      fcCard.style.cursor = 'default'; fcSide.textContent = 'Deck clear';
+      fcText.innerHTML = '<span class="deck-done">All ' + CARDS.length + ' cards mastered. Use the reset button up top to run them again.</span>';
+      fcHint.textContent = ''; fcControls.style.display = 'none'; return;
+    }
+    var c = CARDS[pile[0]]; showingBack = false;
+    fcCard.style.cursor = 'pointer'; fcSide.textContent = 'Prompt · tap to flip';
+    fcText.textContent = c.f; fcHint.textContent = 'tap card to reveal the answer'; fcControls.style.display = 'none';
+  }
+  function flip() {
+    if (pile.length === 0 || showingBack) return;
+    var c = CARDS[pile[0]]; showingBack = true;
+    fcSide.textContent = 'Answer';
+    fcText.innerHTML = '<span class="fc-back">' + esc(c.b) + '</span>';
+    fcHint.textContent = 'Did you recall it?'; fcControls.style.display = 'flex';
+    if (document.activeElement === fcCard) document.getElementById('fc-got').focus();
+  }
+  fcCard.addEventListener('click', flip);
+  /* The card is a div, so Enter and Space flip it the way a click does (2026-10-17). */
+  fcCard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+  /* renderCard() hides the buttons, so a choice made from them hands focus back to the card. */
+  function backToCard(fn) { return function () { var kb = fcControls.contains(document.activeElement); fn(); if (kb) fcCard.focus(); }; }
+  document.getElementById('fc-got').addEventListener('click', backToCard(function () { if (pile.length) { state.cards[pile[0]] = true; save(state); } pile.shift(); mastered++; renderCard(); }));
+  document.getElementById('fc-review').addEventListener('click', backToCard(function () { var f = pile.shift(); pile.push(f); renderCard(); }));
+
+  /* ---------- Part 6: quiz ----------
+     Questions 1 to 4 are Session 8. Question 5 is spaced review from Session 7 and
+     question 6 from Session 6; both link out. The correct option's length rank varies
+     (check-quiz.py). Recheck after any edit. */
+  var QUIZ = [
+    { q: "A character is drawn holding a telescope straight out towards the viewer, in front of its own body. Why does the pose fail the silhouette test?",
+      o: ["Because the telescope is too small to matter",
+          "Because a silhouette only works for characters seen from the side",
+          "Because in black, the telescope and arm merge into the body",
+          "Because the pose is not exaggerated enough to read"],
+      c: 2,
+      e: "The outline is what the eye reads first, and anything drawn in front of the body is swallowed by it once the shape is black. Turn the arm out to the side, with negative space around it, and the pose reads. Size is not the problem, a silhouette works from any angle that keeps the parts apart, and pushing a pose that is hidden inside the body still leaves it hidden.",
+      part: { id: "concept-b", label: "B. The silhouette test" } },
+
+    { q: "You paint a background of hills behind your character. Which treatment keeps the hills in the background?",
+      o: ["Pale and soft, with little detail",
+          "Darker and sharper than the character, so that they frame it",
+          "The same contrast and detail as the character, for a consistent look",
+          "Bright, strong colour, to make the whole picture lively"],
+      c: 0,
+      e: "Far things read as far when they are paler, softer and lighter on detail. Dark and sharp is how a foreground is painted, and it would pull the hills forward. Matching the character's contrast flattens the picture, and bright saturated hills compete with the character for the eye.",
+      part: { id: "concept-d", label: "D. Layers: foreground, midground, background" } },
+
+    { q: "In a pan built from three layers, each layer is moved a different distance over the same frames. Why?",
+      o: ["So that the layers do not collide with each other as they slide",
+          "Because near things cross the view faster than far things",
+          "Because the background is always the widest drawing, so it has further to go",
+          "To make the pan take longer than one flat layer"],
+      c: 1,
+      e: "That is parallax: the foreground moves furthest, the midground less, the background least, as from a train window. It is one of the strongest depth cues a moving picture has. The layers cannot collide, since they are on separate tracks. The background moves the least, not the most. And the pan takes the same frames whatever the distances are.",
+      part: { id: "concept-e", label: "E. A camera move without a camera: the pan" } },
+
+    { q: "When is a push-in the right camera move?",
+      o: ["Whenever a shot feels a little dull",
+          "At the start of every scene, to show where things are",
+          "When the character walks out of the picture",
+          "When the shot is about a moment that matters"],
+      c: 3,
+      e: "A push-in moves towards the subject and says this matters, so it belongs on a realisation, a decision or a secret. A dull shot needs better staging, not a move. Showing where things are is what a wide, still shot or a pull-out does. A character leaving the picture calls for a pan, or for no move at all.",
+      part: { id: "concept-f", label: "F. The push-in" } },
+
+    { q: "From Session 7: on which pose of a walk is the body at its lowest?",
+      o: ["The contact pose, where both of the feet are on the ground",
+          "The passing pose, with one leg straight under the body itself",
+          "The down pose, as the front leg bends to take the weight",
+          "The up pose, as the back foot pushes off the ground"],
+      c: 2,
+      e: "The down pose. The front foot is flat and its knee bends under the weight, so the hips sink to their lowest. The contact sits in the middle, the passing pose is rising, and the up pose is the highest of the four.",
+      part: { ext: "anim-session-07.html#concept-b", label: "Session 7, B. The four poses of a step" } },
+
+    { q: "From Session 6: you are animating smoke drifting up and breaking apart. Which method suits it, and why?",
+      o: ["Pose to pose, because smoke has to end on a set frame",
+          "Keyframes, because smoke keeps the same shape",
+          "Straight ahead, because it has no fixed shape and each drawing grows out of the last",
+          "Performing, because smoke should be recorded live by hand"],
+      c: 2,
+      e: "Straight ahead. Smoke has no poses to plan, and drawing in order lets each shape grow out of the one before. Pose to pose is for moves with poses and frames that must be hit. Keyframes cannot make the new shapes smoke turns into, and performing records a move of a drawing that already exists.",
+      part: { ext: "anim-session-06.html#concept-d", label: "Session 6, D. Two ways to plan: straight ahead, and pose to pose" } }
+  ];
+  function buildQuiz() {
+    var wrap = document.getElementById('quiz'); var answered = 0, quizCorrect = 0;
+    document.getElementById('c-quiz').textContent = '0';
+    document.getElementById('c-quiz-total').textContent = QUIZ.length;
+    QUIZ.forEach(function (item, qi) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">Q' + (qi+1) + '</span><span class="cd">check</span></div>' +
+        '<div class="prompt">' + esc(item.q) + '</div><div class="opts"></div>' +
+        '<div class="reveal"><div class="verdict"></div><p class="ex"></p><p class="backlink"></p></div>';
+      var opts = el.querySelector('.opts'), rev = el.querySelector('.reveal');
+      var choices = shuffle(item.o.map(function (text, i) { return { text: text, correct: i === item.c }; }));
+      var correctIdx = 0;
+      choices.forEach(function (c, i) { if (c.correct) correctIdx = i; });
+      choices.forEach(function (choice, oi) {
+        var b = document.createElement('button'); b.className = 'opt';
+        b.innerHTML = '<span class="key">' + LETTERS[oi] + '</span><span>' + esc(choice.text) + '</span>';
+        b.addEventListener('click', function () {
+          if (el.dataset.done) return; el.dataset.done = '1'; answered++;
+          var ok = choice.correct; if (ok) quizCorrect++;
+          state.quiz[qi] = ok; save(state);
+          document.getElementById('c-quiz').textContent = quizCorrect;
+          Array.prototype.forEach.call(opts.children, function (bb, i) {
+            bb.disabled = true;
+            if (i === correctIdx) bb.classList.add('correct');
+            else if (i === oi) bb.classList.add('wrong');
+            else bb.classList.add('dim');
+          });
+          rev.classList.add('show', ok ? 'right' : 'wrong');
+          rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Answer: ' + LETTERS[correctIdx];
+          rev.querySelector('.ex').textContent = item.e;
+          if (item.part) {
+            var bl = rev.querySelector('.backlink');
+            /* Styling lives in the .pt rule, not here: an inline font-family cannot be
+               found by reading the stylesheet. */
+            if (item.part.ext) {
+              /* A spaced-review question: the concept lives in an earlier session,
+                 so this leaves the page instead of scrolling it. */
+              bl.innerHTML = '<a class="pt" href="' + item.part.ext + '" target="_blank" rel="noopener">↗ Review: ' + esc(item.part.label) + '</a>';
+            } else {
+              bl.innerHTML = '<a class="pt" href="#' + item.part.id + '">↑ Review: ' + esc(item.part.label) + '</a>';
+              bl.querySelector('a').addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(item.part.id);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }
+          if (answered === QUIZ.length) {
+            var f = document.getElementById('final');
+            f.textContent = quizCorrect >= 5
+              ? 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Solid. Do the 15-minute review with this page closed, then tick S08 on your Hub.'
+              : 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Use the review links above to revisit each miss, then reset this part and retry before moving on.';
+          }
+        });
+        opts.appendChild(b);
+      });
+      if (qi in state.quiz) { opts.children[state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0)].click(); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- per-part + whole-session reset ---------- */
+  function resetTasks() {
+    state.tasks = {}; save(state);
+    Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) { cb.checked = false; });
+    refreshCounters();
+  }
+  function resetDrills() {
+    document.getElementById('drills').innerHTML = ''; drillCorrect = {}; state.drills = {}; state.drillText = {}; save(state); buildDrills(); refreshCounters();
+  }
+  function resetArrange() {
+    state.parsons = {}; state.faded = {}; save(state);
+    document.getElementById('parsons').innerHTML = ''; document.getElementById('faded').innerHTML = '';
+    buildParsons(); buildFaded();
+  }
+  function resetWrites() {
+    state.writes = {}; state.writeText = {}; save(state);
+    document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
+  }
+  function resetQuiz() {
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; save(state); buildQuiz();
+  }
+
+  document.getElementById('reset-part-1').addEventListener('click', resetTasks);
+  document.getElementById('reset-part-2').addEventListener('click', resetDrills);
+  document.getElementById('reset-part-3').addEventListener('click', resetArrange);
+  document.getElementById('reset-part-4').addEventListener('click', resetWrites);
+  document.getElementById('reset-part-5').addEventListener('click', resetCards);
+  document.getElementById('reset-part-6').addEventListener('click', resetQuiz);
+
+  document.getElementById('reset-all').addEventListener('click', function () {
+    resetTasks(); resetDrills(); resetArrange(); resetWrites(); resetQuiz(); resetCards();
+  });
+
+  /* initial build */
+  buildDrills(); buildParsons(); buildFaded(); buildWrites(); buildQuiz(); initDeck();
+  refreshCounters();
+
+  /* ---- Export / import ALL progress (shared across the Hub and every session on this origin) ---- */
+  (function () {
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById('save-hint');
+    var xb = document.getElementById('export-btn'), ib = document.getElementById('import-btn'), sFile = document.getElementById('import-file');
+    if (xb) xb.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'learning-hub-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (sHint) sHint.textContent = 'Downloaded learning-hub-progress.json';
+    });
+    if (ib) ib.addEventListener('click', function () { sFile.click(); });
+    if (sFile) sFile.addEventListener('change', function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); } catch (e) { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        if (!data || typeof data !== 'object') { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        if (sHint) sHint.textContent = 'Imported ' + n + ' section(s). Reloading...';
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
