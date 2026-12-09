@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation Sprint &middot; Session 6: Frame-by-Frame &amp; Performing</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127916;</text></svg>">
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+<style>
+  /* Palette: playhead vermilion accent, light-table amber milestones (--gold), and a
+     teal --echo for the onion-skin colour, which paints diagram dots and never text.
+     Same values as anim-hub.html, plus the feedback pairs a session needs. --bad is a
+     cool crimson on purpose, so a wrong answer never looks like the warm accent. Every
+     text token clears WCAG AA 4.5:1 on every surface it is painted on, in both modes
+     (rule 28). Declared four times: change all four together. */
+  :root {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+      --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+      --accent-soft: #2E1811; --on-accent: #1F0C05;
+      --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+      --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+    --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+    --accent-soft: #2E1811; --on-accent: #1F0C05;
+    --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+    --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Session NN // Level N", so this has to
+     reach everything rather than just code blocks. Both properties are INHERITED, so
+     declaring them on body covers every element, including any that take var(--mono)
+     from an inline style attribute, which no selector list can ever reach. The form
+     controls are named explicitly because browsers do not inherit font properties
+     into them. This replaced a hand-maintained selector list on 2026-09-10, after
+     that list was found stale on four tracks at once: an enumeration that has to be
+     extended by hand every time a selector takes var(--mono) will always drift. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px 90px; }
+
+  header.hero { padding: 30px 0 24px; border-bottom: 1px solid var(--border); }
+  .topnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .crumb { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hublink { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .hublink:hover { color: var(--accent); border-color: var(--accent); }
+  h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.08; margin: 6px 0 12px; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+  .goal { font-size: 17px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+  .milestone { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); background: var(--gold-soft); border-radius: 9px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent); font-weight: 600; }
+  .milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .howto { margin-top: 22px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .howto .ic { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 16px; flex: none; }
+  .howto p { margin: 0; font-size: 14px; color: var(--ink); }
+  .howto p + p { margin-top: 9px; }
+  .howto b { color: var(--accent); }
+
+  .prog { margin-top: 18px; display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .prog .p { text-align: center; }
+  .prog .p .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prog .p .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-top: 2px; }
+  .prog .reset { background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+  .prog .reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .save-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-hint { font-size: 12px; color: var(--ink-faint); }
+
+  .sec { margin-top: 46px; }
+  .sec > .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .sec > .sh .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 4px 9px; border-radius: 7px; letter-spacing: .04em; }
+  .sec > .sh h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .sec > .sh .part-reset { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; letter-spacing: .03em; flex: none; }
+  .sec > .sh .part-reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .sec > .sub { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; max-width: 70ch; }
+
+  .block { margin-bottom: 26px; }
+  .block h3 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .block p { margin: 0 0 12px; color: var(--ink-soft); }
+  .block p b, .block li b { color: var(--ink); }
+  ul.pts { margin: 0 0 12px; padding-left: 20px; }
+  ul.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--ink); overflow-wrap: anywhere; }
+
+  pre { margin: 0 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; display: block; }
+  /* Rule 28, semantic half: --ink-faint is for text that is MEANT to recede.
+     .cm carries every explanatory annotation inside a transcript ("three are open",
+     "one line, wrapped here"), which the learner has to read, so it takes a
+     prose-weight token. */
+  .cm { color: var(--ink-soft); }
+  /* an emphasised line inside a transcript-style box (family class, unused here) */
+  .cmd { color: var(--accent); font-weight: 700; }
+  .filebox { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+  .filebox .fbh { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .filebox pre { margin: 0; border: none; border-radius: 0; }
+
+  /* per-platform instruction rows (Windows / macOS / Linux), so a learner on any system can follow (rule 27) */
+  .shells { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .srow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 13px; align-items: baseline; }
+  .srow + .srow { border-top: 1px dashed var(--border); }
+  .srow .sl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .srow code { background: none; padding: 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 620px) { .srow { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* a small table: cmdlets, path shortcuts, SYNTAX marks, Bash equivalents */
+  .fam { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .frow { display: grid; grid-template-columns: 62px 200px 1fr; gap: 12px; padding: 9px 13px; align-items: baseline; }
+  .frow + .frow { border-top: 1px dashed var(--border); }
+  .frow .fc { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--gold); }
+  .frow .fn { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .frow .fd { font-size: 13px; color: var(--ink-soft); }
+  .frow.lbl .fc, .frow.lbl .fn, .frow.lbl .fd { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; }
+  @media (max-width: 680px) { .frow { grid-template-columns: 62px 1fr; } .frow .fd { grid-column: 1 / -1; } }
+
+  /* a wider first column, for rows whose first cell is a name or a SYNTAX fragment
+     ([[-Path] <string[]>]) rather than a short word. Same tokens as .fam (rule 28). */
+  .fam.wide .frow { grid-template-columns: 190px 200px 1fr; }
+  .fam.wide .frow .fc { font-size: 12.5px; word-break: break-word; }
+  @media (max-width: 760px) { .fam.wide .frow { grid-template-columns: 1fr; gap: 3px; } }
+
+  .task { border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, var(--border)); background: var(--gold-soft); border-radius: 12px; padding: 16px 18px; margin: 4px 0 6px; }
+  .task .th { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+  .task .th .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--gold-bright) 22%, transparent); padding: 2px 7px; border-radius: 5px; }
+  .task p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+  .task ol, .task ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink); }
+  .task li { margin-bottom: 4px; }
+  .task details { margin-top: 8px; }
+  .task summary { cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--gold); user-select: none; }
+  .task details pre { margin-top: 10px; }
+  .task .did { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13.5px; cursor: pointer; color: var(--ink); font-weight: 600; user-select: none; }
+  .task .did input { width: 17px; height: 17px; accent-color: var(--good); cursor: pointer; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 15px; box-shadow: var(--shadow); }
+  .card .ch { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+  .card .cn { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .card .cd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-left: auto; }
+  .card .prompt { font-size: 15.5px; font-weight: 600; margin: 2px 0 12px; }
+
+  /* the grey "before you predict" box on a predict drill */
+  .scen { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; margin: 0 0 11px; font-size: 12.5px; color: var(--ink-soft); }
+  .scen .sch { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 6px; }
+  .scen pre { margin: 0; background: none; border: none; padding: 0; }
+  .scen pre code { font-size: 12.5px; line-height: 1.65; }
+
+  .ans-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  input.pred { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); }
+  input.pred:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.code { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); resize: vertical; tab-size: 4; }
+  textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.primary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.good.on { background: var(--good); color: var(--on-accent); }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+
+  .reveal { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+  .reveal.show { display: block; }
+  .reveal .verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .reveal.right .verdict { color: var(--good); }
+  .reveal.wrong .verdict { color: var(--bad); }
+  .reveal .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 4px; }
+  .reveal p { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+  .reveal .selfgrade { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  /* Rule 28: this reads "After comparing yours with the reference:" and tells the learner
+     WHEN to press the two self-grade buttons, so it is an instruction, not a label. */
+  .reveal .sg-q { font-size: 13px; color: var(--ink-soft); }
+
+  /* Parsons: two side-by-side columns, decided once for this whole track. Tiles are
+     short sentences and wrap, so they always fit. minmax(0, 1fr) rather than 1fr so a
+     track can never be pushed wider than the card. */
+  .parsons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+  .pcol { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px; min-height: 130px; min-width: 0; }
+  .pcol .pcl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-bottom: 8px; display: block; }
+  .pline { display: block; width: 100%; text-align: left; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; cursor: pointer; color: var(--ink); white-space: pre; overflow-x: auto; }
+  .pline:hover { border-color: var(--accent); }
+  .pcol.sol .pline { border-left: 3px solid var(--accent); }
+  @media (max-width: 560px) { .parsons { grid-template-columns: minmax(0, 1fr); } }
+
+  /* faded blanks (narrowed to 12ch for this track's one-word answers, below) */
+  .faded pre { position: relative; }
+  input.blank { font-family: var(--mono); font-size: 13px; width: 22ch; text-align: center; padding: 1px 4px; border: none; border-bottom: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); border-radius: 3px 3px 0 0; }
+  input.blank:focus { outline: none; background: var(--accent-soft); }
+  input.blank.ok { border-color: var(--good); background: var(--good-soft); }
+  input.blank.no { border-color: var(--bad); background: var(--bad-soft); }
+
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 11px 14px; font-family: var(--sans); font-size: 14.5px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .opt .key { font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none; }
+  .pt { font-family: var(--mono); font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--good-soft); border-color: var(--good); }
+  .opt.correct .key { color: var(--good); }
+  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt.wrong .key { color: var(--bad); }
+  .opt.dim { opacity: .5; }
+
+  .deck { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+  .flashcard { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; user-select: none; }
+  .flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .flashcard .side-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .flashcard .fc-front { font-size: 18px; font-weight: 600; color: var(--ink); max-width: 48ch; }
+  .flashcard .fc-back { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 10px 16px; border-radius: 9px; max-width: 52ch; }
+  /* Rule 28: "tap card to reveal the answer" / "Did you recall it?" are the deck's
+     interaction instructions, which the learner has to read at least once. */
+  .flashcard .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .deck-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .deck-meta { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+  .deck-meta b { color: var(--ink); }
+  .deck-done { font-size: 15px; color: var(--good); font-weight: 600; }
+
+  .finalmsg { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+  .note { font-size: 13px; color: var(--ink-soft); background: var(--surface-2); border-radius: 9px; padding: 10px 14px; margin-bottom: 16px; border: 1px dashed var(--border); }
+  .note b { color: var(--ink); }
+  /* A collapsible .note (inherited from the API track's engine, unused in S1 but kept
+     so the component stays in the track's shared CSS): its summary must read as
+     clickable. Its text stays --ink-soft / --ink, both prose-weight (rule 28). */
+  details.note summary { cursor: pointer; }
+  details.note p { margin: 10px 0; }
+  details.note pre { background: var(--surface); }
+  /* Rule 28, semantic half: the footer holds the 15-minute review assignment,
+     which is an instruction, not a receding label. Prose-weight token. */
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .prog { grid-template-columns: repeat(2, 1fr); }
+    .prog .reset { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* A .note box may carry a kicker line (family class). */
+  .note .nk { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .note pre { margin: 8px 0; background: var(--surface); }
+  /* family class, unused here */
+  .sel-hint { font-size: 13px; color: var(--ink-soft); }
+  /* ---- Animation track additions. This subject's tiles, blanks and reference answers
+     are sentences, not code, so they wrap and use the reading font. ---- */
+  .pline { white-space: normal; font-family: var(--sans); font-size: 13.5px; line-height: 1.45; }
+  .reveal pre code, .card > pre code { white-space: pre-wrap; }
+  .reveal pre code { font-family: var(--sans); font-size: 13.5px; }
+  p.fill { margin: 0 0 12px; line-height: 2.3; font-size: 14.5px; color: var(--ink); }
+  p.fill input.blank { width: 12ch; }
+  .task a, .note a, .block p a { color: var(--accent); }
+  /* Rule 28: a caption explains what a diagram shows, so it is prose-weight. */
+  .cap { font-size: 12.5px; color: var(--ink-soft); margin: -4px 0 12px; }
+  /* A sketch of the Dreams screen: Stage above, Timeline below. Not a screenshot. */
+  .screen { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; background: var(--surface); max-width: 520px; }
+  .scr-stage { position: relative; height: 110px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .scr-time { position: relative; height: 74px; padding: 30px 14px 0; }
+  .scr-lab { position: absolute; top: 8px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .scr-tc { position: absolute; bottom: 8px; left: 12px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .scr-dot { position: absolute; top: 44px; left: 46%; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
+  .scr-track { height: 26px; border: 1px dashed var(--border); border-radius: 6px; padding: 3px; }
+  .scr-bar { display: block; height: 100%; width: 100%; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-family: var(--mono); font-size: 10.5px; line-height: 18px; padding-left: 8px; overflow: hidden; white-space: nowrap; }
+  .scr-ph { position: absolute; top: 22px; bottom: 6px; left: 46%; width: 2px; background: var(--accent); }
+  /* One second of film, every sixth frame. */
+  .filmstrip { display: flex; border: 2px solid var(--ink-faint); border-radius: 6px; overflow: hidden; margin: 0 0 10px; background: var(--surface-2); }
+  .filmstrip .cell { flex: 1; min-width: 0; padding: 12px 4px 8px; border-right: 1px solid var(--border); font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); text-align: center; }
+  .filmstrip .cell:last-child { border-right: none; }
+  .filmstrip .fdot { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-bottom: 8px; }
+  /* Spacing strips: where the dot is on five frames in a row. */
+  .spacing { position: relative; height: 66px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
+  .spacing .lab { position: absolute; top: 7px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+  .spacing b { position: absolute; bottom: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+  .spacing b.cool { background: var(--echo); }
+  /* Session 6 diagrams. A row of Flipbook frames: filled = a new drawing, held = the same drawing carried on. */
+  .frames { display: flex; gap: 2px; margin: 0 0 6px; max-width: 560px; }
+  .frames i { flex: 1; min-width: 0; height: 26px; border-radius: 3px; background: var(--surface-2); border: 1px solid var(--border); }
+  .frames i.d { background: var(--accent); border-color: var(--accent); }
+  .frames i.h { background: var(--accent-soft); border-color: var(--accent-soft); }
+  .frames i.e { background: var(--echo); border-color: var(--echo); }
+  .frlab { font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin: 8px 0 4px; }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<div class="wrap">
+  <header class="hero">
+    <div class="topnav">
+      <div class="crumb">Session 06 // Level 3 &middot; Dreams as a Motion Machine</div>
+      <!-- lh-theme:toggle:start -->
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      <script>
+        /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+        (function () {
+          var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+          if (!btn || !root) return;
+          var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+          function system() { return mq && mq.matches ? 'dark' : 'light'; }
+          function chosen() {
+            try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+          }
+          function choose(t) {
+            mem = t;
+            try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+          }
+          function render() {
+            var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+            if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+            btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+            btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+          }
+          btn.addEventListener('click', function () {
+            var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+            choose(next === system() ? null : next);
+            render();
+          });
+          if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+          if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+          render();
+        })();
+      </script>
+      <!-- lh-theme:toggle:end -->
+      <a class="hublink" href="anim-hub.html" target="_blank" rel="noopener">&#8617; Hub</a>
+    </div>
+    <h1>Frame-by-Frame &amp; Performing</h1>
+    <p class="goal">Keyframes move a drawing around. They can turn it, resize it, fade it and even bend it, but it is always the same drawing. A flame that splits, a splash that breaks into drops, a hand that opens, a walking leg: these become new shapes from one frame to the next, and the only way to animate them is to draw them, frame by frame. Today you draw your first hand-made animation in the Flipbook, learn the two ways animators plan one, and then try the opposite extreme: recording a move live with your hand.</p>
+    <span class="milestone"><span class="flag">Milestone</span> Draw a short hand-made loop that plays smoothly.</span>
+
+    <div class="howto">
+      <span class="ic">24</span>
+      <div>
+        <p><b>Keep your iPad beside this page, with Procreate Dreams open.</b> This is a workbook, not a reading: you read a short idea here, then pick up the iPad and make it. Today is mostly drawing, and every drawing can be a ball or a blob. Rough is right.</p>
+        <p><b>You need:</b> an iPad on iPadOS 16.3 or later and Procreate Dreams, a paid app from the App Store that you buy once, with no subscription. An Apple Pencil is what these steps assume, and a finger works too. This session builds on Sessions <a href="anim-session-01.html" target="_blank" rel="noopener">1</a> to <a href="anim-session-05.html" target="_blank" rel="noopener">5</a>, and leans most on Session 2&rsquo;s bouncing ball.</p>
+      </div>
+    </div>
+
+    <div class="prog">
+      <div class="p"><div class="n"><span id="c-tasks">0</span>/6</div><div class="l">Hands-on done</div></div>
+      <div class="p"><div class="n"><span id="c-drills">0</span>/<span id="c-drills-total">10</span></div><div class="l">Drills correct</div></div>
+      <div class="p"><div class="n"><span id="c-cards">0</span>/<span id="c-cards-total">15</span></div><div class="l">Cards mastered</div></div>
+      <div class="p"><div class="n"><span id="c-writes">0</span>/<span id="c-writes-total">4</span></div><div class="l">Write-its done</div></div>
+      <div class="p"><div class="n"><span id="c-quiz">0</span>/<span id="c-quiz-total">6</span></div><div class="l">Quiz correct</div></div>
+      <button class="reset" id="reset-all">reset</button>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole sprint).</span>
+    </div>
+  </header>
+
+  <!-- ============ PART 1: LEARN & DO ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 1</span><h2>Learn &amp; Do</h2><button class="part-reset" id="reset-part-1">&#8635; reset part</button></div>
+    <p class="sub">Short concept, then immediately your turn, on the iPad. Tick each box once you have done the task, not just read it.</p>
+
+    <div class="note"><b>How the app steps on this page were written.</b> Every button name and tap below comes from Procreate&rsquo;s own <a href="https://help.procreate.com/dreams/handbook/introduction" target="_blank" rel="noopener">Procreate Dreams Handbook</a>, read in December 2026 for Procreate Dreams 2.1. The steps were written from the handbook and were not run on an iPad for this workbook. If your screen does not match a step, trust the handbook page linked in that task&rsquo;s hint: Procreate keeps it up to date. The ideas (ones and twos, straight ahead and pose to pose, loops) do not depend on the app at all.</div>
+
+    <div class="block" id="concept-a">
+      <h3>A. Drawing the motion yourself</h3>
+      <p>Everything so far has been <b>keyframe animation</b>: one drawing, moved, turned, resized or faded by the app. <b>Frame-by-frame animation</b> is the older way. You make a new drawing for each step of the motion, and the motion exists only because the drawings differ.</p>
+      <div class="fam">
+        <div class="frow lbl"><div class="fc">Way</div><div class="fn">You make</div><div class="fd">Good for, and what it costs</div></div>
+        <div class="frow"><div class="fc">Keyframes</div><div class="fn">one drawing, a few keyframes</div><div class="fd">Things that keep their shape: a ball, a logo, a cut-out character. Quick to make and easy to retime. Dreams can bend a drawing (Warp and Distort sit beside Move &amp; Scale in the Move menu), but keyframes cannot make a new shape.</div></div>
+        <div class="frow"><div class="fc">Frame by frame</div><div class="fn">many drawings</div><div class="fd">Things that become new shapes: fire, water, faces, limbs. Can do anything you can draw. Every drawing has to be made by hand, and changing the motion itself means redrawing.</div></div>
+      </div>
+      <p>Most finished animation mixes the two, and so will your film in Level 5. The skill today is the second column.</p>
+    </div>
+
+    <div class="block" id="concept-b">
+      <h3>B. The Flipbook</h3>
+      <p>In Dreams, frame-by-frame drawing happens in a <b>Flipbook</b>. The handbook describes it as a container for frame-by-frame animation: one bar on the Timeline that holds a row of <b>frames</b>, each of which can hold its own drawing. You make one from the <b>Create</b> menu, or by choosing Flipbook when you make a new movie, and you draw in it in Draw &amp; Paint mode, the same drawing screen as a Drawing, with a strip of frames added along the bottom.</p>
+      <p>Three things in that strip are all you need at first. The frame you are on is highlighted (the handbook says in pink). <b>Swiping left</b> on the frames moves forward in time and swiping right moves back; it is a smooth scrub and not a click, so drag slowly. And a new Flipbook starts with as many frames as your movie has frames per second, so at 24 FPS you get 24 frames, one second, to draw on.</p>
+      <p>Two cautions. The handbook mentions no frame numbers on the strip, so you find a frame by counting cells from the first one. And the strip can show more than one row: the handbook calls the rows tracks, like layers of frames. Until Session 7 everything goes on one row, so leave the others alone.</p>
+      <p>Drawing a move you cannot see is hard, so the Flipbook can show you the drawings on the frames either side of the one you are on, faintly, together with your current drawing. These ghosts are <b>onion skins</b>, named after the thin paper animators used to see through. They are how you judge spacing while you draw: you see where the ball was, and you decide how far to move it.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Eight drawings of a crossing</div>
+        <ol>
+          <li>Make a new movie: <b>Wide screen (16:9)</b>, tap the <b>ellipsis</b>, set <b>24</b> FPS and a <b>Duration</b> of <b>1 second</b>. Then, where you have been tapping Empty, tap <b>Flipbook</b>: the handbook says that takes you directly to a fresh Flipbook.</li>
+          <li>The canvas fills the screen, the painting tools appear, and a strip of frames runs along the bottom. (If you land on the Timeline instead, tap <b>Create</b>, the plus icon on the far right, then <b>Flipbook</b>.)</li>
+          <li>Set up the onion skins: tap <b>Settings</b>, among the options at the top left, then <b>Onions</b>, and make sure <b>Onion skins visibility</b> is on. In the same panel choose <b>Backwards</b> and raise <b>Frames</b>, the number of earlier frames whose ghosts are shown, to at least 3. The handbook does not say how many show to begin with.</li>
+          <li>On the first frame, paint a ball about the size of a coin at the left side of the canvas.</li>
+          <li>Swipe left on the strip of frames, gently, to move to the second frame. You should see your first ball faintly. Paint the ball again, a little to the right of the ghost. An empty frame is shown grey; if it will not take paint, tap the <b>Add frame</b> button in the strip and try again.</li>
+          <li>Carry on for six more frames, eight drawings in all, moving the ball the same distance each time.</li>
+          <li>Tap the <b>Play</b> button in the Flipbook strip to watch it, and tap it again to stop.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The handbook says that the Add frame button, used on an empty grey frame, gives you a blank frame ready to paint on. It does not say whether you can paint straight onto a grey frame, which is why step 5 gives both. Only tap Add frame while you are on a grey, empty frame: on a frame that already has a drawing it inserts a new frame and pushes the later ones along, which throws your count out. Undo that with a two-finger tap. Swipe gently: a fast swipe moves several frames. If you overshoot, swipe back. If the ghosts are too strong or too faint, the same Onions panel has an <b>Opacity</b> setting, and <b>Backwards</b> and <b>Forwards</b> choose which side you are adjusting. The handbook pages are <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/flipbook" target="_blank" rel="noopener">Flipbook</a> and <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/settings" target="_blank" rel="noopener">Draw &amp; Paint Settings</a> (for Onions).</p></details>
+        <details><summary>What done looks like</summary><p>Eight frames in a row with a ball on each, every one a step further right. When you play it the ball makes its eight steps in a third of a second, a little wobbly because no two of your balls are quite the same, and then the picture is empty for the other two thirds of the second, because the other sixteen frames have nothing on them. That wobble is called boiling, and a little of it is part of the charm of hand-drawn work.</p></details>
+        <label class="did"><input type="checkbox" data-task="1"> I drew eight frames of a ball crossing, with onion skins on</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-c">
+      <h3>C. Ones, twos and threes</h3>
+      <p>Session 1 gave you two words for this moment. Your eight drawings are <b>on ones</b>: a new drawing on every frame. At 24 fps that is 24 drawings for every second of film. Nobody draws that many unless they must.</p>
+      <p><b>On twos</b>, each drawing is <b>held</b> for two frames, so a second needs 12 drawings. <b>On threes</b>, each is held for three, and a second needs 8. The hold is the trick: the same drawing simply stays on screen for more than one frame.</p>
+      <div class="frlab">On ones: 8 drawings, 8 frames</div>
+      <div class="frames" aria-hidden="true"><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="frlab">On twos: 8 drawings, 16 frames</div>
+      <div class="frames" aria-hidden="true"><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="d"></i><i class="h"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="frlab">On threes: 8 drawings, 24 frames</div>
+      <div class="frames" aria-hidden="true"><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i><i class="d"></i><i class="h"></i><i class="h"></i></div>
+      <p class="cap">One second of a Flipbook, 24 frames, three ways. A vermilion frame is a new drawing. A pale frame is the drawing before it, held. An empty frame has nothing on it.</p>
+      <p>What you give up is smoothness. Ones are silky and suit fast action. Twos are the everyday choice, and for most action the eye accepts them as smooth. Threes look a little choppy, which can be a style, and they are a kind way to start: a one-second loop is only eight drawings.</p>
+      <p>In the Flipbook a drawing is held by making its frame last longer. The handbook gives the option you need: tap and hold a frame to open the <b>frame options</b>, and <b>Fill duration</b> stretches that drawing forward until it reaches the next frame that has a drawing on it or, if there is none, to the end of the Flipbook. So to work on twos you draw on every other frame, leaving one empty frame between drawings, and then fill each gap.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> The same crossing, on twos</div>
+        <ol>
+          <li>Leave the first Flipbook: double-tap the title <b>Flipbook</b> at the top left, which the handbook gives as the quick way back to the Timeline (a single tap on the title opens a menu with the same way out). Go back to the Theater and make another new movie with the same settings (24 FPS, 1 second), choosing <b>Flipbook</b> at the last step so that it opens straight into a fresh Flipbook. Set up the onion skins as before, with Backwards <b>Frames</b> at 3 or more.</li>
+          <li>Paint the ball at the left on the first frame. Swipe on to the <b>third</b> frame, leaving the second one empty, and paint the ball a step to the right. Then the fifth frame, the seventh, and so on, until you have eight drawings, the last on the fifteenth frame.</li>
+          <li>Go back to the first frame. Tap and hold it until the frame options appear, and tap <b>Fill duration</b>. The first drawing now lasts until the next one begins.</li>
+          <li>Do the same on each of the next six drawings.</li>
+          <li>The eighth drawing has nothing after it, so Fill duration would stretch it to the end of the Flipbook. Give it two frames by hand: tap and hold it, tap <b>Frame duration</b>, and enter 2.</li>
+          <li>Play it.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Frame duration is the frame option that sets how many frames a drawing lasts, as a number you type. The handbook also describes tapping a frame, then tapping it again, to get handles you can drag to make it longer or shorter, and it calls that a quick way to produce twos. The arrows in the Flipbook strip jump to the previous or next drawing, which is the easy way to move between your eight. The handbook page is <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/flipbook" target="_blank" rel="noopener">Flipbook</a>, under &ldquo;Frame options&rdquo;.</p></details>
+        <details><summary>What done looks like</summary><p>The same eight drawings as before, now taking 16 frames to play: two thirds of a second, twice as long as on ones. The ball covers the same ground at half the speed, and the motion still reads as smooth. You drew nothing extra to make it last twice as long.</p></details>
+        <label class="did"><input type="checkbox" data-task="2"> My crossing plays on twos: eight drawings held for two frames each</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-d">
+      <h3>D. Two ways to plan: straight ahead, and pose to pose</h3>
+      <p>You drew the crossing in order: frame one, then the next, then the next. That is called <b>straight ahead</b>. There is a second way, and choosing between them is one of the twelve principles of animation, the list that Disney&rsquo;s animators wrote down and that every course still teaches.</p>
+      <div class="fam">
+        <div class="frow lbl"><div class="fc">Method</div><div class="fn">Order you draw in</div><div class="fd">What you get</div></div>
+        <div class="frow"><div class="fc">Straight ahead</div><div class="fn">first, second, third, to the end</div><div class="fd">Loose and lively, full of surprises. Hard to control: sizes drift, and you cannot be sure where or when it will end. Best for things with no fixed shape, like fire, smoke and water.</div></div>
+        <div class="frow"><div class="fc">Pose to pose</div><div class="fn">the important drawings first, then the ones between</div><div class="fd">Controlled. You decide the main poses and their frames before anything else, so timing and size hold. Can look stiff if the in-between drawings are dull. Best for anything with a plan: a bounce, a jump, a walk.</div></div>
+      </div>
+      <p>Pose to pose has an order of its own, and it is the keyframe idea on paper. First the <b>extremes</b>, the poses where the motion changes direction: for a bounce, the top and the hit. Then the <b>breakdowns</b>, one drawing between each pair of extremes that decides how the move gets from one to the other. Then the <b>inbetweens</b>, which fill what is left. In Session 1 the app made the inbetweens. Today you do.</p>
+      <p>A bounce on the spot is the classic pose-to-pose exercise, and you already know its spacing from Session 2: the ball bunches up near the top and takes its biggest steps near the ground.</p>
+      <div class="filebox">
+        <div class="fbh">A one-second bounce on threes: 8 drawings, in the order you draw them</div>
+<pre><code>Order   Frame   What it is     Where the ball is, and its shape
+
+1st      1      extreme        at the top, round
+2nd     13      extreme        on the ground, squashed
+3rd      7      breakdown      a quarter of the way down, round
+4th     19      breakdown      a quarter of the way down, round (on its way up)
+5th      4      inbetween      only just below the top, round
+6th     10      inbetween      a bit over halfway down, stretched
+7th     16      inbetween      a bit over halfway down, stretched (on its way up)
+8th     22      inbetween      only just below the top, round</code></pre>
+      </div>
+      <p class="cap">Frames are counted along the Flipbook strip, starting from 1. Each drawing sits three frames after the one before it in time, so the drawings land on frames 1, 4, 7, 10, 13, 16, 19 and 22.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> A bounce, pose to pose</div>
+        <ol>
+          <li>Make another new movie (24 FPS, 1 second), choosing <b>Flipbook</b> at the last step so that it opens straight into a fresh Flipbook, with the onion skins on. The bottom edge of the canvas is the ground, as it was in Session 2. In the Onions panel, set <b>Frames</b> to 6 for this task, so that from a breakdown you can see the ghosts of both extremes.</li>
+          <li><b>Extremes.</b> On frame 1, paint the ball at the top, round. Swipe to frame <b>13</b>, the first frame of the second half of the strip, twelve cells past the first, and paint the ball on the ground, squashed: shorter and wider.</li>
+          <li><b>Breakdowns.</b> On frame <b>7</b>, in the middle of the gap between your two drawings with five empty cells on each side, paint the ball a quarter of the way down from the top. On frame <b>19</b>, six cells past frame 13, paint it at that same height again.</li>
+          <li><b>Inbetweens.</b> Frames <b>4</b> and <b>22</b>: only just below the top. Frames <b>10</b> and <b>16</b>: a bit over halfway down, and stretched, taller and narrower.</li>
+          <li>Check the pattern before you hold anything. Hold down the left arrow in the strip to jump to the first frame, then tap the right arrow through your eight drawings: there should be two empty frames between each pair.</li>
+          <li>Hold each drawing for three frames: on each of the eight, tap and hold, then <b>Fill duration</b>.</li>
+          <li>Play it. Then leave the Flipbook, open <b>Movie settings</b>, <b>Timeline</b>, and set <b>Playback mode</b> to <b>Loop</b>. With the whole movie in view (a fast pinch inwards on the Timeline fits it), play the movie.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The handbook does not say that the strip shows frame numbers, so count. Count along the strip from the first frame, or use the arrows in the strip to jump between the drawings you have made and count the empty frames between them. Being one frame out does not spoil the exercise. What matters by the end is the pattern: a drawing, two empty frames, a drawing, two empty frames, all the way along. The handbook pages are <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/flipbook" target="_blank" rel="noopener">Flipbook</a> and <a href="https://help.procreate.com/dreams/handbook/movie-settings/timeline" target="_blank" rel="noopener">Movie settings: Timeline</a>.</p></details>
+        <details><summary>What done looks like</summary><p>Eight drawings, each lasting three frames, filling all 24. The ball hangs near the top, drops faster and faster, squashes on the ground, and springs back up to hang again. On Loop it bounces without end, and the join is invisible, because the last drawing (only just below the top, on its way up) leads straight into the first (at the top).</p></details>
+        <label class="did"><input type="checkbox" data-task="3"> My pose-to-pose bounce loops: extremes first, then breakdowns, then inbetweens</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-e">
+      <h3>E. Loops, and going straight ahead</h3>
+      <p>A <b>loop</b> is an animation whose end leads back into its beginning, so it can play round and round as if it never stopped. Loops are how a short piece of drawing becomes a long piece of film: a flame, a flag, a walk. One rule makes a loop work: <b>the last drawing must be one step before the first</b>, not a copy of it. If the last drawing matches the first exactly, that pose shows twice in a row and the loop catches for a moment each time round.</p>
+      <p>Now the other method. A flame has no poses and no plan. It just licks upwards, and each shape grows out of the one before. That is a job for straight ahead.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> A flame, straight ahead</div>
+        <ol>
+          <li>Make another new movie (24 FPS, 1 second), choosing <b>Flipbook</b> at the last step so that it opens straight into a fresh Flipbook. Set up the onion skins with Backwards <b>Frames</b> at 3 or more. If at any point you see no ghost, swipe back for a look and forward again.</li>
+          <li>On frame 1, paint a simple flame: a teardrop shape, wide at the bottom, with a pointed top that leans a little to one side.</li>
+          <li>Swipe on three frames, to frame 4. Looking at the ghost of the first flame, paint the next one: keep the base where it is, and let the top lean a little further or curl.</li>
+          <li>Carry on to frames 7, 10, 13, 16 and 19, each flame growing out of the last. Do not plan. Let the tip wander, split, or throw off a spark.</li>
+          <li>Before the last drawing, swipe all the way back to frame 1 and take a good look at your first flame. Then go to frame 22 and paint the eighth flame so that it sits between the ghost of drawing seven and the first flame as you remember it, so the loop can close.</li>
+          <li>Use <b>Fill duration</b> on all eight drawings, leave the Flipbook, set the movie&rsquo;s <b>Playback mode</b> to <b>Loop</b>, and play it with the whole movie in view.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Keep the base of the flame in one place on every drawing, or the whole flame will hop about. Holding down the left arrow in the strip jumps to the first frame, which is the quick way to take that look. The handbook pages are <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/flipbook" target="_blank" rel="noopener">Flipbook</a> and <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/settings" target="_blank" rel="noopener">Draw &amp; Paint Settings</a>.</p></details>
+        <details><summary>What done looks like</summary><p>A flame that flickers without stopping, eight drawings to the second. It will be rougher and livelier than your bounce, and it probably changed size along the way without your meaning it to. Both of those are what straight ahead does. If there is a jump once a second, drawing eight is too far from drawing one: that is the drawing to fix.</p></details>
+        <label class="did"><input type="checkbox" data-task="4"> My straight-ahead flame loops on threes</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-f">
+      <h3>F. Performing: recording a move live</h3>
+      <p>There is a third way to make motion in Dreams, and it is the quickest of all. In <b>Perform</b> mode you drag a piece of content around the Stage and Dreams records what your hand does, in real time, as keyframes. The handbook calls it recording keyframes in real time using gestures. You are not planning a move or drawing one. You are acting it.</p>
+      <p>Performing is good at exactly what keyframes are bad at: wandering, organic, irregular movement. A fly buzzing about, a leaf drifting down, a nervous wobble. Planning those with keyframes would take dozens of them. Your hand does it in the time the move lasts.</p>
+      <p>What you get is a keyframe track like any other, only crowded, and it can be changed afterwards in Keyframe mode. Three more things from the handbook. Lifting your finger or Pencil <b>pauses</b> the recording, and touching down again carries on. Performing again over a move you already recorded <b>replaces</b> it. And a setting called <b>Motion Filtering</b> smooths what your hand does: at 0% every shake is kept, and the higher you set it the rounder and calmer the move comes out.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Perform a fly</div>
+        <ol>
+          <li>Make a new movie with the usual settings (Wide screen, 24 FPS, <b>5 seconds</b>, Empty). Tap <b>Create</b>, then <b>Drawing</b>, paint a small dot for a fly, and leave the drawing.</li>
+          <li>Tap <b>Perform</b> at the bottom of the Timeline. Tap your Drawing and drag the Playhead to the very start. When Perform mode is ready, the handbook says, a pulsing record icon shows at the top left of the screen.</li>
+          <li>Put your Pencil on the Stage and drag the fly about for about three seconds without lifting: loops, sudden turns, a slow drift, a dash. Then lift. Recording begins when you start to drag.</li>
+          <li>Tap <b>Keyframe</b> and look under your Drawing. Then fit the whole movie on screen and play it.</li>
+          <li>Tap <b>Perform</b> again, and then tap it once more while it is selected to open its settings. Set <b>Motion Filtering</b> to about halfway up its slider, go back to the start, and perform the fly again over the top of the first take, for at least as long as the first. Play it and compare.</li>
+        </ol>
+        <details><summary>Hint</summary><p>You can drag anywhere on the Stage; you do not need to touch the fly. Tapping Perform while it is already selected is the handbook&rsquo;s way into its settings. Which setting is right depends on the subject: a fly wants a low Motion Filtering and a drifting leaf a high one, and this step raises it only so that you can see the difference. If the second take does not replace the first, undo with a two-finger tap and check that the Playhead was back at the start. The handbook page is <a href="https://help.procreate.com/dreams/handbook/keyframes-and-performing/performing" target="_blank" rel="noopener">Performing</a>.</p></details>
+        <details><summary>What done looks like</summary><p>A keyframe track packed with keyframes under your Drawing, and a fly that moves the way your hand moved, hesitations and all. With more Motion Filtering the second take is rounder and calmer. It took a few seconds to make a move that would have needed dozens of keyframes set by hand.</p></details>
+        <label class="did"><input type="checkbox" data-task="5"> I performed a move and saw the keyframes it recorded</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-g">
+      <h3>G. The milestone: a loop of your own</h3>
+      <p>One second, eight drawings on threes, made by hand, looping. You choose the subject and you choose the method, and you say why.</p>
+      <div class="task">
+        <div class="th"><span class="k">Milestone</span> Draw a loop that plays smoothly</div>
+        <ol>
+          <li>Pick a subject: a flag in the wind, a blob that pulses, a jumping bean, a blinking eye. Short of time? Your flame from Section E can be your milestone loop: skip to step 4 with it.</li>
+          <li>Decide the method and say the reason out loud. Does it have poses you can name before you start? Then pose to pose. Is it shapeless and flowing? Then straight ahead.</li>
+          <li>Make a new movie (24 FPS, 1 second), choosing <b>Flipbook</b> at the last step so that it opens straight into a fresh Flipbook, with the onion skins on and Backwards <b>Frames</b> at 3 or more. Draw eight drawings on frames 1, 4, 7, 10, 13, 16, 19 and 22, and fill each one&rsquo;s duration.</li>
+          <li>Leave the Flipbook, set Playback mode to Loop, and with the whole movie in view watch it at least ten times round.</li>
+          <li>Find the one drawing that sticks out most, the one where the motion jumps or the shape swells. Go back into the Flipbook (tap it on the Timeline, then <b>Edit Flipbook</b>) and redraw that drawing with the onion skins on.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The usual trouble spot is the join: drawing eight into drawing one. The next most common is one drawing that is bigger than its neighbours. To redraw a frame, the frame options have <b>Clear frame</b>, which empties the frame and keeps it. The handbook page is <a href="https://help.procreate.com/dreams/handbook/draw-and-paint/flipbook" target="_blank" rel="noopener">Flipbook</a>.</p></details>
+        <details><summary>What done looks like</summary><p>A one-second hand-drawn loop that you can watch go round without your eye catching on any one drawing. You can say which method you used and why, and you have redrawn at least one frame to make it smoother. That is the milestone.</p></details>
+        <label class="did"><input type="checkbox" data-task="6"> I hit the milestone: a hand-drawn loop that plays smoothly</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 2: PREDICT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 2</span><h2>Predict the Result</h2><button class="part-reset" id="reset-part-2">&#8635; reset part</button></div>
+    <p class="sub">Commit to an answer before you check it. Each drill says what shape of answer it wants. They ramp from counting drawings and frames, through choosing a method, to closing a loop.</p>
+    <div class="note"><b>Every drill is at 24 fps.</b> Capital letters do not matter in your answers. Where a drill needs to show you something first, it is in the grey box under the question.</div>
+    <div id="drills"></div>
+  </section>
+
+  <!-- ============ PART 3: ARRANGE & FILL ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 3</span><h2>Arrange &amp; Fill</h2><button class="part-reset" id="reset-part-3">&#8635; reset part</button></div>
+    <p class="sub">The bridge between recognising and producing. First put the pose-to-pose order back together, then fill the blanks in three short passages.</p>
+
+    <h3 style="font-size:16px;margin:0 0 12px;color:var(--ink-soft)">Reassemble the sequence (Parsons)</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:-4px 0 14px">Tap a scrambled step to move it into your sequence on the right, and tap it again to send it back.</p>
+    <div id="parsons"></div>
+
+    <h3 style="font-size:16px;margin:22px 0 12px;color:var(--ink-soft)">Fill the blanks</h3>
+    <div id="faded"></div>
+  </section>
+
+  <!-- ============ PART 4: WRITE IT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 4</span><h2>Write It Yourself</h2><button class="part-reset" id="reset-part-4">&#8635; reset part</button></div>
+    <p class="sub">No scaffolding now. Write your answer in the box, then reveal the reference to compare. The workbook cannot see your iPad or judge your wording, so the two buttons under each are honest self-tracking: tap <b>Mine worked</b> once yours matches the reference in substance, or <b>Needs another pass</b> to keep going. Try each without scrolling back up to Part 1.</p>
+    <div id="writes"></div>
+  </section>
+
+  <!-- ============ PART 5: FLASHCARDS ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 5</span><h2>Rapid Recall</h2><button class="part-reset" id="reset-part-5">&#8635; reset part</button></div>
+    <p class="sub">The atoms you should be able to summon without thinking, all from this session. Say the answer out loud <i>before</i> you flip the card. "Review again" sends a card to the back of the pile so it keeps coming round until it is automatic.</p>
+    <div class="deck">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0">
+        <span class="side-lbl" id="fc-sidelbl">Prompt &middot; tap to flip</span>
+        <div class="fc-front" id="fc-text" aria-live="polite"></div>
+        <span class="hint" id="fc-hint">tap card to reveal the answer</span>
+      </div>
+      <div class="deck-controls" id="fc-controls" style="display:none">
+        <button class="btn bad sm" id="fc-review">Review again</button>
+        <button class="btn good sm" id="fc-got">Got it</button>
+      </div>
+      <div class="deck-meta">
+        <span>Mastered <b id="fc-mastered">0</b>/<span id="fc-total">15</span></span>
+        <span>In pile <b id="fc-pile">15</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 6: QUICK CHECK ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 6</span><h2>Quick Check</h2><button class="part-reset" id="reset-part-6">&#8635; reset part</button></div>
+    <p class="sub">A short final gate, 6 questions, with the answer options shuffled every time you load the page. The last two are from Sessions 5 and 4, because coming back to an idea after a gap is what makes it stay. If a wrong answer surprises you, use the review link that appears to jump back to the concept it came from.</p>
+    <div id="quiz"></div>
+    <div class="finalmsg" id="final"></div>
+  </section>
+
+  <footer>
+    Session 06 of 10 &middot; Hit the milestone unassisted, then tick <b>S06</b> on your <a href="anim-hub.html" target="_blank" rel="noopener">Hub</a>.
+    <br><br>
+    <b>Your 15-minute review, tomorrow if you can:</b> open your milestone loop, watch it ten times, find the weakest drawing, and redraw it with the onion skins on. Then say what was wrong with it: its size, its position, or its place in the spacing. Anything you had to look up goes on a sticky note for next time. For a second explanation of today&rsquo;s ideas, read the chapters on both methods in Richard Williams&rsquo;s The Animator&rsquo;s Survival Kit (a paid book), or watch the Straight Ahead and Pose to Pose section of <a href="https://www.youtube.com/watch?v=uDqjIdI4bF4" target="_blank" rel="noopener">Alan Becker&rsquo;s 12 Principles of Animation</a>. &middot; Next: <b>Session 7, The Walk Cycle</b>, the best-known loop of all. That session is still being written; its card on the Hub gets an Open workbook button when it is ready.
+  </footer>
+</div>
+
+<script>
+  var STORE = "anim-s06-workbook-v1";
+  /* Spaced review: Part 6 question 5 comes from Session 5 and question 6 from Session 4,
+     and their review links open those pages (part.ext). Questions 1 to 4 scroll this page. */
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state.tasks) state.tasks = {};
+  if (!state.writes) state.writes = {};
+  if (!state.drills) state.drills = {};
+  if (!state.cards) state.cards = {};
+  if (!state.quiz) state.quiz = {};
+  /* What the learner typed, kept beside the verdicts (2026-10-17): a drill's answer and a
+     write-it's draft come back after a reload, and Export carries them with the rest. */
+  if (!state.drillText) state.drillText = {};
+  if (!state.writeText) state.writeText = {};
+  /* Part 3 persists too, so closing the tab mid-session never discards work.
+     Parsons stores {ok, order}, faded stores {ok, vals}. Neither feeds a counter
+     in the progress strip; that stays at five by deliberate design decision. */
+  if (!state.parsons) state.parsons = {};
+  if (!state.faded) state.faded = {};
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* caseFold is ON for this track: answers are numbers, single letters and short
+     phrases ("constant", "slowing down"), where a capital letter is never the lesson.
+     parenLabels is OFF: nothing this session prints wraps an answer in parentheses.
+     norm() is the family's 2026-09-30 contract, unchanged: curly quotes count as
+     straight, and a trailing . ; or : is forgiven unless nothing would survive. */
+  function norm(s, keepCase) {
+    s = String(s).trim().replace(/\s+/g, ' ');
+    if (!keepCase) s = s.toLowerCase();
+    s = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");   // curly quotes anywhere count as straight (2026-09-30)
+    if (s.length >= 2 && ((s[0] === '"' && s[s.length-1] === '"') || (s[0] === "'" && s[s.length-1] === "'"))) s = s.slice(1, -1);
+    var stripped = s.replace(/[.;:]+$/, '');
+    if (stripped.length) s = stripped;
+    return s;
+  }
+  /* Fill-in blanks. The family comparator, plus an optional per-blank `alt` list of
+     other spellings of the SAME answer. No shipped item uses alt: rule 7 says to
+     write a blank so it has one fill, and the prompts do that. It stays for a later
+     session whose blank has two honest spellings no prompt can settle. */
+  function fadedOk(f, i, val) {
+    function q(s) {
+      s = String(s).trim().replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\s*([(){}\[\],])\s*/g, '$1');
+      if (!f.cs) s = s.toLowerCase();
+      var stripped = s.replace(/[.;:]+$/, '');
+      return stripped.length ? stripped : s;
+    }
+    var cands = [f.ans[i]].concat((f.alt && f.alt[i]) || []);
+    for (var k = 0; k < cands.length; k++) { if (q(val) === q(cands[k])) return true; }
+    return false;
+  }
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  /* The split class (whitespace, comma, period, semicolon, colon, quotes) is the skill
+     contract. Nothing this session prints wraps an answer in other punctuation. */
+  function toks(s) { return String(s).toLowerCase().trim().split(/[\s,.;:"'‘’“”]+/).filter(Boolean); }
+  /* `alt` holds additional accepted spellings of the SAME answer. It never accepts a
+     different answer. One shared comparator so alt reaches set and seq as well. */
+  function matchesOne(d, val, ans) {
+    if (d.type === 'set') { var a = toks(val).sort(), b = toks(ans).sort(); return a.length === b.length && a.every(function (x, k) { return x === b[k]; }); }
+    if (d.type === 'seq') { var p = toks(val), q = toks(ans); return p.length === q.length && p.every(function (x, k) { return x === q[k]; }); }
+    return norm(val, d.cs) === norm(ans, d.cs);
+  }
+
+  function gradeDrill(d, val) {
+    var cands = [d.ans].concat(d.alt || []);
+    for (var i = 0; i < cands.length; i++) { if (matchesOne(d, val, cands[i])) return true; }
+    return false;
+  }
+
+  var drillCorrect = {};
+  function refreshCounters() {
+    var t = 0; for (var k in state.tasks) if (state.tasks[k]) t++;
+    document.getElementById('c-tasks').textContent = t;
+    var d = 0; for (var j in drillCorrect) if (drillCorrect[j]) d++;
+    document.getElementById('c-drills').textContent = d;
+    var w = 0; for (var m in state.writes) if (state.writes[m]) w++;
+    document.getElementById('c-writes').textContent = w;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) {
+    var id = cb.getAttribute('data-task');
+    cb.checked = !!state.tasks[id];
+    cb.addEventListener('change', function () { state.tasks[id] = cb.checked; save(state); refreshCounters(); });
+  });
+
+  /* ---------- Part 2: predict drills ----------
+     Answer-type spread: 4 value, 4 count, 1 seq, 1 set. Every answer is arithmetic or a
+     definition from Part 1, traced by hand. D10 rests on the handbook's sentence about
+     Fill duration (it holds until the next populated frame). All at 24 fps. caseFold is
+     ON (see norm). */
+  var DRILLS = [
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "A shot lasts 3 seconds at 24 fps and is drawn on twos. How many drawings does it need? Answer with a number.",
+      ans: "36", alt: ["36 drawings", "thirty-six", "thirty six", "thirty-six drawings", "thirty six drawings"],
+      why: "36. Three seconds at 24 fps is 72 frames. On twos each drawing is held for 2 frames, and 72 divided by 2 is 36." },
+
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "A loop lasts 2 seconds at 24 fps and is drawn on threes. How many drawings does it need? Answer with a number.",
+      ans: "16", alt: ["16 drawings", "sixteen", "sixteen drawings"],
+      why: "16. Two seconds is 48 frames. On threes each drawing is held for 3 frames, and 48 divided by 3 is 16." },
+
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "You have 10 drawings and hold each one for 2 frames. How many frames does the animation last? Answer with a number.",
+      ans: "20", alt: ["20 frames", "twenty", "twenty frames"],
+      why: "20. Ten drawings times 2 frames each. Holding is how the same drawings fill more screen time." },
+
+    { type: "count", lbl: "three drawings in a Flipbook",
+      scen: "first drawing    on frame 1\nsecond drawing   on frame 5\nthird drawing    on frame 9",
+      ask: "You use Fill duration on the first drawing. How many frames does it last now? Answer with a number.",
+      ans: "4", alt: ["4 frames", "four", "four frames", "4 frames long"],
+      why: "4. Fill duration holds a drawing until it reaches the next frame that has a drawing on it. The next drawing is on frame 5, so the first one fills frames 1, 2, 3 and 4." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "A puff of smoke drifts upwards and breaks apart, with no fixed shape and no set ending. Which method suits it? Answer straight ahead or pose to pose.",
+      ans: "straight ahead", alt: ["straight-ahead", "straightahead", "straight ahead animation"],
+      why: "Straight ahead. Smoke has no poses to plan and each shape grows out of the one before, which is what drawing in order is good at. Its looseness is a strength here." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "A character must jump onto a box and land on exactly the 20th frame, the same size as when it took off. Which method suits it? Answer straight ahead or pose to pose.",
+      ans: "pose to pose", alt: ["pose-to-pose", "posetopose", "pose to pose animation"],
+      why: "Pose to pose. The landing frame and the character's size are fixed in advance, and deciding the main poses and their frames first is the only way to be sure of hitting them. Straight ahead drifts in both timing and size." },
+
+    { type: "seq", lbl: "three kinds of drawing",
+      scen: "A   inbetweens\nB   extremes\nC   breakdowns",
+      ask: "In pose to pose, in what order are they drawn? Give the letters in order, separated by commas.",
+      ans: "B, C, A", alt: ["BCA", "B, C and A", "B, C, and A", "B then C then A", "B, then C, then A", "B-C-A", "B - C - A", "B > C > A", "B -> C -> A", "B, C, then A", "B, C then A"],
+      why: "B, C, A. Extremes first, where the motion changes direction. Then the breakdowns, one between each pair of extremes. Then the inbetweens, which fill what is left." },
+
+    { type: "value", lbl: "a bounce planned pose to pose",
+      scen: "extreme      frame 1    ball at the top\nextreme      frame 13   ball on the ground\nbreakdown    frame 7    ?",
+      ask: "On frame 7, halfway through the fall in time, is the ball nearer the top or nearer the ground? Answer top or ground.",
+      ans: "top", alt: ["the top", "nearer the top", "near the top", "nearer to the top", "closer to the top", "nearer top", "closer to top"],
+      why: "Top. A falling ball starts slowly and speeds up, so in the first half of the time it covers much less than half of the distance. Its positions bunch up near the top." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "In a loop, the last drawing is an exact copy of the first. When it plays round and round, does the loop run smoothly or does it catch? Answer smooth or catches.",
+      ans: "catches", alt: ["catch", "it catches", "a catch", "it does catch"],
+      why: "Catches. The same pose shows twice in a row, once at the end of one round and once at the start of the next, so the motion pauses there every time. The last drawing should be one step before the first." },
+
+    { type: "set", lbl: "four things to animate",
+      scen: "A   a flame that splits in two and throws off a spark\nB   a logo sliding in from the side\nC   a splash breaking into drops\nD   a ball rolling across a table",
+      ask: "Which of these have to be drawn frame by frame? Give their letters, separated by commas. Order does not matter.",
+      ans: "A, C", alt: ["A and C", "A & C", "AC", "CA", "A&C", "C&A", "C & A", "A+C", "A + C", "A/C"],
+      why: "A and C. A flame that splits and a splash that breaks apart become new shapes on every frame, and keyframes only ever push the same drawing about. A sliding logo and a rolling ball keep their shape, so one drawing and a few keyframes will do." }
+  ];
+  function buildDrills() {
+    var wrap = document.getElementById('drills');
+    document.getElementById('c-drills-total').textContent = DRILLS.length;
+    DRILLS.forEach(function (d, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      var scenHtml = d.scen
+        ? '<div class="scen"><span class="sch">' + esc(d.lbl || 'read this first') + '</span><pre><code>' + esc(d.scen) + '</code></pre></div>'
+        : '';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">D' + (i+1) + '</span><span class="cd">predict</span></div>' +
+        '<div class="prompt">' + esc(d.ask) + '</div>' +
+        scenHtml +
+        (d.code ? '<pre><code>' + esc(d.code) + '</code></pre>' : '') +
+        '<div class="ans-row"><input class="pred" type="text" placeholder="Your answer" />' +
+        '<button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct answer</span><code>' + esc(d.ans) + '</code></p>' +
+        '<p><span class="lbl">Why</span>' + esc(d.why) + '</p></div>';
+      var input = el.querySelector('.pred'), btn = el.querySelector('.btn'), rev = el.querySelector('.reveal');
+      function markDone(ok) {
+        input.disabled = true; btn.disabled = true;
+        if (ok) drillCorrect[i] = true;
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Not a match';
+      }
+      function check() {
+        if (el.dataset.done) return;
+        if (!input.value.trim()) return;
+        el.dataset.done = '1';
+        var ok = gradeDrill(d, input.value);
+        state.drills[i] = ok; state.drillText[i] = input.value; save(state);
+        markDone(ok); refreshCounters();
+      }
+      btn.disabled = true;
+      input.addEventListener('input', function () { if (!el.dataset.done) btn.disabled = !input.value.trim(); });
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+      if (i in state.drills) { el.dataset.done = '1'; input.value = state.drillText[i] || ''; markDone(state.drills[i]); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3a: Parsons ----------
+     ONE item: the pose-to-pose order from Section D, as a process. Extremes fix the
+     move, breakdowns need both extremes, inbetweens need the breakdowns, and a drawing
+     must exist before it can be held. The prompt narrates the order. */
+  var PARSONS = [
+    { prompt: "Make a one-second bounce loop pose to pose, on threes, in this order: the top extreme, the ground extreme, the breakdowns, the inbetweens, then hold every drawing, leave the Flipbook, and loop the movie.",
+      lines: ["Paint the first extreme, the ball at the top, on frame 1.",
+              "Paint the second extreme, the ball on the ground, on frame 13.",
+              "Paint the two breakdowns, on frames 7 and 19.",
+              "Paint the four inbetweens, on frames 4, 10, 16 and 22.",
+              "Tap and hold each drawing in turn and use Fill duration.",
+              "Leave the Flipbook and go back to the Timeline.",
+              "Set Playback mode to Loop and play the movie."] }
+  ];
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildParsons() {
+    var wrap = document.getElementById('parsons');
+    PARSONS.forEach(function (p, pi) {
+      var order = shuffle(p.lines);
+      if (order.join('\n') === p.lines.join('\n')) order.reverse();
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">P' + (pi+1) + '</span><span class="cd">arrange</span></div>' +
+        '<div class="prompt">' + esc(p.prompt) + '</div>' +
+        '<div class="parsons"><div class="pcol bank"><span class="pcl">Scrambled steps</span></div>' +
+        '<div class="pcol sol"><span class="pcl">Your sequence (click to add / remove)</span></div></div>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Check order</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct order</span></p><pre><code>' + esc(p.lines.join('\n')) + '</code></pre></div>';
+      var bank = el.querySelector('.bank'), sol = el.querySelector('.sol');
+      var rev = el.querySelector('.reveal'), btn = el.querySelector('.btn.primary');
+      var checked = false; btn.disabled = true;
+      function insertIntoBank(b) {
+        var pos = +b.getAttribute('data-pos');
+        var sibs = bank.querySelectorAll('.pline'), ref = null;
+        for (var i = 0; i < sibs.length; i++) {
+          if (+sibs[i].getAttribute('data-pos') > pos) { ref = sibs[i]; break; }
+        }
+        if (ref) bank.insertBefore(b, ref); else bank.appendChild(b);
+      }
+      function mkLine(text, idx) {
+        var b = document.createElement('button'); b.className = 'pline'; b.textContent = text;
+        b.setAttribute('data-pos', idx);
+        b.addEventListener('click', function () {
+          if (checked) return;
+          if (b.parentNode === bank) sol.appendChild(b); else insertIntoBank(b);
+          btn.disabled = !sol.querySelector('.pline');
+        });
+        bank.appendChild(b);
+      }
+      order.forEach(function (t, idx) { mkLine(t, idx); });
+      /* One path for a live check and for a restore from localStorage, the same
+         shape as the drills' markDone, so the two can never drift apart. */
+      function markParsonsDone(ok) {
+        checked = true; btn.disabled = true;
+        Array.prototype.forEach.call(el.querySelectorAll('.pline'), function (n) { n.style.cursor = 'default'; });
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct order' : '✗ Not yet, compare below';
+      }
+      btn.addEventListener('click', function () {
+        var current = Array.prototype.map.call(sol.querySelectorAll('.pline'), function (n) { return n.textContent; });
+        var ok = current.join('\n') === p.lines.join('\n');
+        state.parsons[pi] = { ok: ok, order: current }; save(state);
+        markParsonsDone(ok);
+      });
+      /* Restore the arrangement the learner left, then replay the checked state.
+         The bank is reshuffled on every load, so this moves lines by their text
+         rather than by position. */
+      var savedP = state.parsons[pi];
+      if (savedP && savedP.order) {
+        savedP.order.forEach(function (text) {
+          var avail = bank.querySelectorAll('.pline');
+          for (var i = 0; i < avail.length; i++) {
+            if (avail[i].textContent === text) { sol.appendChild(avail[i]); break; }
+          }
+        });
+        markParsonsDone(!!savedP.ok);
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3b: faded ----------
+     Blanks are words and numbers in a sentence and render as wrapping prose. Graded
+     with fadedOk(). Each prompt names the form of every blank (digits, or a choice of
+     two words), so each blank has one honest fill and no item needs `alt` (rule 7). */
+  var FADED = [
+    { prompt: "All at 24 fps. Fill each blank with a number, written in digits.",
+      code: "One second of animation on ones needs %% drawings. Half a second on twos needs %% drawings. A drawing held on threes stays on screen for %% frames.",
+      ans: ["24", "6", "3"] },
+    { prompt: "Fill each blank with one word. First blank: ahead or through. Second blank: extremes or inbetweens. Third blank: breakdown or hold.",
+      code: "Drawing in order from the first frame to the last is called straight %%. In pose to pose, the poses where the motion changes direction are the %%. The single drawing placed between two of them, which decides how the move gets from one to the other, is a %%.",
+      ans: ["ahead", "extremes", "breakdown"] },
+    { prompt: "Fill each blank with one word. First blank: onion or carbon. Second blank: before or after. Third blank: replaces or joins.",
+      code: "The faint ghosts of the drawings on neighbouring frames are called %% skins. In a loop, the last drawing must be one step %% the first. Performing again over a move you already performed %% it.",
+      ans: ["onion", "before", "replaces"] }
+  ];
+  function buildFaded() {
+    var wrap = document.getElementById('faded');
+    FADED.forEach(function (f, fi) {
+      var el = document.createElement('div'); el.className = 'card faded';
+      var segs = f.code.split('%%');
+      var html = '<div class="ch"><span class="cn">F' + (fi+1) + '</span><span class="cd">fill</span></div>' +
+        '<div class="prompt">' + esc(f.prompt) + '</div><p class="fill">';
+      segs.forEach(function (s, i) {
+        html += esc(s);
+        if (i < segs.length - 1) html += '<input class="blank" data-bi="' + i + '" spellcheck="false" />';
+      });
+      html += '</p><div style="margin-top:2px"><button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div><p><span class="lbl">Answers</span><code>' +
+        esc(f.ans.join('   ·   ')) + '</code></p></div>';
+      el.innerHTML = html;
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var blanks = el.querySelectorAll('.blank');
+      btn.disabled = true;
+      Array.prototype.forEach.call(blanks, function (bl) { bl.addEventListener('input', function () { btn.disabled = Array.prototype.some.call(blanks, function (b2) { return !b2.value.trim(); }); }); });
+      /* Grades whatever is currently in the blanks, so a live check and a restore
+         from localStorage run the identical path. */
+      function markFadedDone() {
+        btn.disabled = true;
+        var allOk = true;
+        Array.prototype.forEach.call(blanks, function (b, i) {
+          b.disabled = true;
+          var ok = fadedOk(f, i, b.value);
+          b.classList.add(ok ? 'ok' : 'no');
+          if (!ok) allOk = false;
+        });
+        rev.classList.add('show', allOk ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = allOk ? '✓ All blanks correct' : '✗ Check the highlighted blanks';
+        return allOk;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var vals = Array.prototype.map.call(blanks, function (b) { return b.value; });
+        state.faded[fi] = { ok: markFadedDone(), vals: vals }; save(state);
+      });
+      /* Restore what the learner typed into each blank, then re-grade it. */
+      var savedF = state.faded[fi];
+      if (savedF && savedF.vals) {
+        Array.prototype.forEach.call(blanks, function (b, i) { b.value = savedF.vals[i] || ''; });
+        markFadedDone();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 4: write-it ---------- */
+  var WRITES = [
+    { task: "No iPad for this one. Choose a method, straight ahead or pose to pose, for each of these, and give the reason: (1) water splashing out of a dropped glass; (2) a character sitting down on a chair and ending in a set pose; (3) a small flag flapping in a steady wind, as a loop.",
+      sol: "1. Straight ahead. A splash has no fixed shape and each drawing grows out of the one before.\n2. Pose to pose. The standing pose and the sitting pose are known in advance, and so is where the chair is. Plan the extremes first.\n3. Either can be defended. Straight ahead suits the flowing cloth. Pose to pose makes it easier to close the loop, because you can plan the drawing that leads back into the first.\n\nWhat matters: straight ahead for shapeless, flowing things; pose to pose wherever a pose, a size or a frame must be hit." },
+    { task: "No iPad for this one. A pendulum swings from far left to far right and back, as a one-second loop on threes: 8 drawings on frames 1, 4, 7, 10, 13, 16, 19 and 22. Say which frames hold the two extremes, which hold the breakdowns, and where the pendulum is on each of those four frames.",
+      sol: "Extremes: frame 1, far left, and frame 13, far right.\nBreakdowns: frame 7 and frame 19, hanging straight down, at the bottom of the swing (on 7 it is moving right, on 19 it is moving left).\nThe other four frames, 4, 10, 16 and 22, are inbetweens.\n\nA swing is slow at its ends and fastest through the bottom, so the inbetweens on frames 4 and 22 sit close to the far left and the ones on frames 10 and 16 sit close to the far right.\n\nWhat matters: the extremes are where the swing turns round, and the breakdown sits halfway between them in time." },
+    { task: "From memory, write how you make a Flipbook animation play on twos in Dreams, starting from an empty Flipbook.",
+      sol: "1. Paint the first drawing on frame 1.\n2. Swipe on two frames, leaving one frame empty, and paint the next drawing. Carry on, drawing on every other frame.\n3. Tap and hold each drawing and tap Fill duration, so it is held until the next drawing begins.\n\nOr set each drawing's Frame duration to 2 from the same frame options.\n\nWhat matters: on twos, each drawing lasts two frames, and the hold is made by lengthening the frame, not by drawing it twice." },
+    { task: "No iPad for this one. A friend's eight-drawing loop jumps once every time it goes round. Name the two most likely causes and say how to fix each.",
+      sol: "1. The last drawing is a copy of the first, so that pose is shown twice in a row and the loop catches. Fix: redraw the last drawing as the step before the first.\n\n2. The last drawing is too far from the first, so the motion leaps across the join. Fix: redraw the last drawing so it sits between drawing seven and drawing one, using the onion skins to see both.\n\nWhat matters: the join between the last drawing and the first is one more step of the motion, the same size as the others." }
+  ];
+  function buildWrites() {
+    var wrap = document.getElementById('writes');
+    document.getElementById('c-writes-total').textContent = WRITES.length;
+    WRITES.forEach(function (w, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">W' + (i+1) + '</span><span class="cd">produce</span></div>' +
+        '<div class="prompt">' + esc(w.task) + '</div>' +
+        '<textarea class="code" placeholder="write your answer here, then reveal the reference and compare"></textarea>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Reveal reference solution</button></div>' +
+        '<div class="reveal"><span class="lbl">Reference answer</span>' +
+        '<pre><code>' + esc(w.sol) + '</code></pre>' +
+        '<div class="selfgrade"><span class="sg-q">After comparing yours with the reference:</span>' +
+        '<button class="btn good sm">Mine worked</button>' +
+        '<button class="btn bad sm">Needs another pass</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = state.writeText[i] || '';
+      ta.addEventListener('input', function () { state.writeText[i] = ta.value; save(state); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault();
+          var s = ta.selectionStart, en = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+        }
+      });
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var grades = el.querySelectorAll('.selfgrade .btn');
+      btn.disabled = true;
+      ta.addEventListener('input', function () { if (!rev.classList.contains('show')) btn.disabled = !ta.value.trim(); });
+      function renderMark() {
+        var done = !!state.writes[i];
+        el.classList.toggle('done', done);
+        grades[0].textContent = done ? '✓ Marked done (tap to undo)' : 'Mine worked';
+        grades[0].classList.toggle('on', done);
+      }
+      btn.addEventListener('click', function () { rev.classList.add('show'); btn.disabled = true; });
+      grades[0].addEventListener('click', function () {
+        state.writes[i] = !state.writes[i]; save(state); renderMark(); refreshCounters();
+      });
+      grades[1].addEventListener('click', function () {
+        if (state.writes[i]) { state.writes[i] = false; save(state); renderMark(); refreshCounters(); }
+        ta.focus();
+      });
+      if (state.writes[i]) { rev.classList.add('show'); btn.disabled = true; }
+      else if (ta.value.trim()) btn.disabled = false;
+      renderMark();
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 5: flashcards ----------
+     Fifteen cards, each an atom taught in Part 1 of THIS session. */
+  var CARDS = [
+    { f: "Frame-by-frame animation", b: "a new drawing for each step of the motion; it can make new shapes, where keyframes only move, turn, resize, fade or bend the same drawing" },
+    { f: "A Flipbook", b: "one bar on the Timeline holding a row of frames, each with its own drawing; made from the Create menu" },
+    { f: "Onion skins", b: "faint ghosts of the drawings on neighbouring frames, shown while you draw so you can judge spacing" },
+    { f: "Drawings needed for one second at 24 fps: on ones, twos, threes", b: "24, 12, 8" },
+    { f: "A hold", b: "one drawing kept on screen for more than one frame" },
+    { f: "Fill duration", b: "a frame option that holds a drawing until the next frame that has a drawing on it" },
+    { f: "Straight ahead", b: "drawing in order, first frame to last; loose and lively, hard to control; best for fire, smoke, water" },
+    { f: "Pose to pose", b: "drawing the important poses first, then the drawings between; controlled; best for anything with a plan" },
+    { f: "Extremes", b: "the poses where the motion changes direction; drawn first in pose to pose" },
+    { f: "A breakdown", b: "the drawing between two extremes that decides how the move gets from one to the other" },
+    { f: "The order of work in pose to pose", b: "extremes, then breakdowns, then inbetweens" },
+    { f: "A loop", b: "an animation whose end leads back into its beginning, so it can play round and round" },
+    { f: "The rule for the last drawing of a loop", b: "it must be one step before the first, not a copy of it" },
+    { f: "Performing", b: "dragging content on the Stage in Perform mode while Dreams records your movement as keyframes" },
+    { f: "Motion Filtering", b: "a Perform setting; more of it makes a recorded move smoother and less shaky" }
+  ];
+  var pile, mastered, showingBack;
+  var fcCard = document.getElementById('flashcard'), fcText = document.getElementById('fc-text');
+  var fcSide = document.getElementById('fc-sidelbl'), fcHint = document.getElementById('fc-hint');
+  var fcControls = document.getElementById('fc-controls');
+  function initDeck() {
+    pile = CARDS.map(function (c, i) { return i; }).filter(function (i) { return !state.cards[i]; });
+    mastered = 0; for (var mk in state.cards) if (state.cards[mk]) mastered++;
+    showingBack = false;
+    document.getElementById('fc-total').textContent = CARDS.length;
+    document.getElementById('c-cards-total').textContent = CARDS.length;
+    document.getElementById('c-cards').textContent = mastered;
+    document.getElementById('fc-mastered').textContent = mastered;
+    renderCard();
+  }
+  function resetCards() { state.cards = {}; save(state); initDeck(); }
+  function renderCard() {
+    document.getElementById('fc-pile').textContent = pile.length;
+    document.getElementById('fc-mastered').textContent = mastered;
+    document.getElementById('c-cards').textContent = mastered;
+    if (pile.length === 0) {
+      fcCard.style.cursor = 'default'; fcSide.textContent = 'Deck clear';
+      fcText.innerHTML = '<span class="deck-done">All ' + CARDS.length + ' cards mastered. Use the reset button up top to run them again.</span>';
+      fcHint.textContent = ''; fcControls.style.display = 'none'; return;
+    }
+    var c = CARDS[pile[0]]; showingBack = false;
+    fcCard.style.cursor = 'pointer'; fcSide.textContent = 'Prompt · tap to flip';
+    fcText.textContent = c.f; fcHint.textContent = 'tap card to reveal the answer'; fcControls.style.display = 'none';
+  }
+  function flip() {
+    if (pile.length === 0 || showingBack) return;
+    var c = CARDS[pile[0]]; showingBack = true;
+    fcSide.textContent = 'Answer';
+    fcText.innerHTML = '<span class="fc-back">' + esc(c.b) + '</span>';
+    fcHint.textContent = 'Did you recall it?'; fcControls.style.display = 'flex';
+    if (document.activeElement === fcCard) document.getElementById('fc-got').focus();
+  }
+  fcCard.addEventListener('click', flip);
+  /* The card is a div, so Enter and Space flip it the way a click does (2026-10-17). */
+  fcCard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+  /* renderCard() hides the buttons, so a choice made from them hands focus back to the card. */
+  function backToCard(fn) { return function () { var kb = fcControls.contains(document.activeElement); fn(); if (kb) fcCard.focus(); }; }
+  document.getElementById('fc-got').addEventListener('click', backToCard(function () { if (pile.length) { state.cards[pile[0]] = true; save(state); } pile.shift(); mastered++; renderCard(); }));
+  document.getElementById('fc-review').addEventListener('click', backToCard(function () { var f = pile.shift(); pile.push(f); renderCard(); }));
+
+  /* ---------- Part 6: quiz ----------
+     Questions 1 to 4 are Session 6. Question 5 is spaced review from Session 5 and
+     question 6 from Session 4; both link out. The correct option's length rank varies
+     (check-quiz.py). Recheck after any edit. */
+  var QUIZ = [
+    { q: "Which of these cannot be done with one drawing and keyframes, and has to be drawn frame by frame?",
+      o: ["A ball that crosses the Stage and fades out as it goes",
+          "A flame that splits in two and throws off sparks",
+          "A title that slides in, grows a little and settles",
+          "A pendulum that swings from a fixed point and dies down"],
+      c: 1,
+      e: "A flame that splits and throws off sparks becomes a new shape on every frame. Keyframes move, turn, resize, fade and even bend a drawing, but it stays the same drawing. The ball, the title and the pendulum all keep their shape, so one drawing each and a few keyframes is enough.",
+      part: { id: "concept-a", label: "A. Drawing the motion yourself" } },
+
+    { q: "A one-second loop at 24 fps is drawn on threes. How many drawings is that, and how long is each on screen?",
+      o: ["3 drawings, each held for 8 frames",
+          "24 drawings, each shown for 1 frame",
+          "12 drawings, each held for 2 frames",
+          "8 drawings, each held for 3 frames"],
+      c: 3,
+      e: "On threes means each drawing is held for 3 frames, and 24 frames divided by 3 is 8 drawings. Twelve drawings held for 2 frames is on twos, and 24 drawings is on ones. Three drawings held for 8 frames each would fill the second but would be on eights.",
+      part: { id: "concept-c", label: "C. Ones, twos and threes" } },
+
+    { q: "You are animating a jump that must land on a set frame with the character the same size as at the start. Why is pose to pose the better method?",
+      o: ["It needs fewer drawings than straight ahead",
+          "The main poses and their frames are fixed before the rest",
+          "It lets the app draw the inbetweens for you",
+          "It looks livelier than straight ahead does"],
+      c: 1,
+      e: "Pose to pose fixes the extremes and their frames first, so the timing and the size hold. It does not need fewer drawings: the same frames still have to be filled. In a Flipbook you draw the inbetweens yourself. And liveliness is the strength of straight ahead, not of pose to pose.",
+      part: { id: "concept-d", label: "D. Two ways to plan: straight ahead, and pose to pose" } },
+
+    { q: "What should the last drawing of a loop be?",
+      o: ["An exact copy of the first drawing, so that the two ends match",
+          "A blank frame, to give the eye a rest",
+          "The step just before the first drawing",
+          "The most extreme pose of the whole move, held a little longer"],
+      c: 2,
+      e: "The join is one more step of the motion, so the last drawing should be the step before the first. An exact copy shows the same pose twice in a row and the loop catches. A blank frame makes it flicker. Where the most extreme pose falls has nothing to do with closing the loop.",
+      part: { id: "concept-e", label: "E. Loops, and going straight ahead" } },
+
+    { q: "From Session 5: three parts of a tail make the same swing. What is the offset?",
+      o: ["How far each part swings",
+          "The number of frames between one part starting and the next part starting",
+          "The total number of frames the whole tail takes to finish its swing, base to tip",
+          "The easing used"],
+      c: 1,
+      e: "The offset is the gap in time between one part starting its move and the next part starting the same move. It is not a distance, it is not the length of the whole wave, and it has nothing to do with easing.",
+      part: { ext: "anim-session-05.html#concept-c", label: "Session 5, C. Offsetting: do not let everything move at once" } },
+
+    { q: "From Session 4: a move has three keyframes and must be at rest only at its two ends. Which easings go on its two spans?",
+      o: ["Ease in and out on both spans",
+          "Ease out on the first span, then Ease in on the second span",
+          "Linear on both",
+          "Ease in on the first span, then Ease out on the second"],
+      c: 3,
+      e: "Ease in, then Ease out. The first span starts at rest and ends moving, and the second starts moving and ends at rest. Ease in and out on both makes the hitch: a stall at the middle keyframe. The reverse order is slow in the middle and abrupt at the ends, and Linear is abrupt everywhere.",
+      part: { ext: "anim-session-04.html#concept-d", label: "Session 4, D. The hitch: a keyframe in the middle of a move" } }
+  ];
+  function buildQuiz() {
+    var wrap = document.getElementById('quiz'); var answered = 0, quizCorrect = 0;
+    document.getElementById('c-quiz').textContent = '0';
+    document.getElementById('c-quiz-total').textContent = QUIZ.length;
+    QUIZ.forEach(function (item, qi) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">Q' + (qi+1) + '</span><span class="cd">check</span></div>' +
+        '<div class="prompt">' + esc(item.q) + '</div><div class="opts"></div>' +
+        '<div class="reveal"><div class="verdict"></div><p class="ex"></p><p class="backlink"></p></div>';
+      var opts = el.querySelector('.opts'), rev = el.querySelector('.reveal');
+      var choices = shuffle(item.o.map(function (text, i) { return { text: text, correct: i === item.c }; }));
+      var correctIdx = 0;
+      choices.forEach(function (c, i) { if (c.correct) correctIdx = i; });
+      choices.forEach(function (choice, oi) {
+        var b = document.createElement('button'); b.className = 'opt';
+        b.innerHTML = '<span class="key">' + LETTERS[oi] + '</span><span>' + esc(choice.text) + '</span>';
+        b.addEventListener('click', function () {
+          if (el.dataset.done) return; el.dataset.done = '1'; answered++;
+          var ok = choice.correct; if (ok) quizCorrect++;
+          state.quiz[qi] = ok; save(state);
+          document.getElementById('c-quiz').textContent = quizCorrect;
+          Array.prototype.forEach.call(opts.children, function (bb, i) {
+            bb.disabled = true;
+            if (i === correctIdx) bb.classList.add('correct');
+            else if (i === oi) bb.classList.add('wrong');
+            else bb.classList.add('dim');
+          });
+          rev.classList.add('show', ok ? 'right' : 'wrong');
+          rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Answer: ' + LETTERS[correctIdx];
+          rev.querySelector('.ex').textContent = item.e;
+          if (item.part) {
+            var bl = rev.querySelector('.backlink');
+            /* Styling lives in the .pt rule, not here: an inline font-family cannot be
+               found by reading the stylesheet. */
+            if (item.part.ext) {
+              /* A spaced-review question: the concept lives in an earlier session,
+                 so this leaves the page instead of scrolling it. */
+              bl.innerHTML = '<a class="pt" href="' + item.part.ext + '" target="_blank" rel="noopener">↗ Review: ' + esc(item.part.label) + '</a>';
+            } else {
+              bl.innerHTML = '<a class="pt" href="#' + item.part.id + '">↑ Review: ' + esc(item.part.label) + '</a>';
+              bl.querySelector('a').addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(item.part.id);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }
+          if (answered === QUIZ.length) {
+            var f = document.getElementById('final');
+            f.textContent = quizCorrect >= 5
+              ? 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Solid. Do the 15-minute review with this page closed, then tick S06 on your Hub.'
+              : 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Use the review links above to revisit each miss, then reset this part and retry before moving on.';
+          }
+        });
+        opts.appendChild(b);
+      });
+      if (qi in state.quiz) { opts.children[state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0)].click(); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- per-part + whole-session reset ---------- */
+  function resetTasks() {
+    state.tasks = {}; save(state);
+    Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) { cb.checked = false; });
+    refreshCounters();
+  }
+  function resetDrills() {
+    document.getElementById('drills').innerHTML = ''; drillCorrect = {}; state.drills = {}; state.drillText = {}; save(state); buildDrills(); refreshCounters();
+  }
+  function resetArrange() {
+    state.parsons = {}; state.faded = {}; save(state);
+    document.getElementById('parsons').innerHTML = ''; document.getElementById('faded').innerHTML = '';
+    buildParsons(); buildFaded();
+  }
+  function resetWrites() {
+    state.writes = {}; state.writeText = {}; save(state);
+    document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
+  }
+  function resetQuiz() {
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; save(state); buildQuiz();
+  }
+
+  document.getElementById('reset-part-1').addEventListener('click', resetTasks);
+  document.getElementById('reset-part-2').addEventListener('click', resetDrills);
+  document.getElementById('reset-part-3').addEventListener('click', resetArrange);
+  document.getElementById('reset-part-4').addEventListener('click', resetWrites);
+  document.getElementById('reset-part-5').addEventListener('click', resetCards);
+  document.getElementById('reset-part-6').addEventListener('click', resetQuiz);
+
+  document.getElementById('reset-all').addEventListener('click', function () {
+    resetTasks(); resetDrills(); resetArrange(); resetWrites(); resetQuiz(); resetCards();
+  });
+
+  /* initial build */
+  buildDrills(); buildParsons(); buildFaded(); buildWrites(); buildQuiz(); initDeck();
+  refreshCounters();
+
+  /* ---- Export / import ALL progress (shared across the Hub and every session on this origin) ---- */
+  (function () {
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById('save-hint');
+    var xb = document.getElementById('export-btn'), ib = document.getElementById('import-btn'), sFile = document.getElementById('import-file');
+    if (xb) xb.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'learning-hub-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (sHint) sHint.textContent = 'Downloaded learning-hub-progress.json';
+    });
+    if (ib) ib.addEventListener('click', function () { sFile.click(); });
+    if (sFile) sFile.addEventListener('change', function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); } catch (e) { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        if (!data || typeof data !== 'object') { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        if (sHint) sHint.textContent = 'Imported ' + n + ' section(s). Reloading...';
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
