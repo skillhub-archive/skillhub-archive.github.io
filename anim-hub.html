@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation // 20-Hour Sprint</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127916;</text></svg>">
+<style>
+  /* Track family house style, inherited from python-hub.html / sql-hub.html /
+     git-hub.html / api-hub.html / ps-hub.html. Differentiated ONLY by accent
+     colour, favicon, copy and the hero specimen. Do not diverge structurally:
+     the family's consistency is the design.
+
+     Animation accent is playhead vermilion (warm, which is allowed: what
+     separates a track from the Learning Hub's chrome is saturation, not
+     temperature). Milestones are light-table amber (--gold). The teal --echo is
+     the onion-skin "next frames" colour and paints no text. Neutrals carry a
+     slight warm bias, the same pattern api used with violet and ps with olive.
+
+     The hero specimen is the one in the family that MOVES, because this
+     subject's output is motion. Its stage stays dark in both themes on purpose
+     (a light table in a dark room), so it has its own three --stage tokens with
+     the same value in all four palette blocks. */
+  :root {
+    color-scheme: light;
+    --bg: #F4EFEA;
+    --surface: #FCF9F6;
+    --surface-2: #F1EBE5;
+    --ink: #1E1815;
+    --ink-soft: #54483F;
+    --ink-faint: #6B5E55;
+    --border: #E6DDD4;
+    --accent: #B5361A;
+    --accent-soft: #F9E8E1;
+    --on-accent: #FFFFFF;
+    --gold: #86590A;
+    --gold-bright: #B4801A;
+    --gold-soft: #F9EED8;
+    --good: #1A7149;
+    --echo: #0A746B;
+    --stage: #16130F;
+    --stage-ink: #CFC6BD;
+    --stage-rec: #F2643F;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #14100E;
+      --surface: #1D1816;
+      --surface-2: #262020;
+      --ink: #F1ECE8;
+      --ink-soft: #B9ADA6;
+      --ink-faint: #A09289;
+      --border: #302826;
+      --accent: #FF7A54;
+      --accent-soft: #2E1811;
+      --on-accent: #1F0C05;
+      --gold: #E6A94B;
+      --gold-bright: #E6A94B;
+      --gold-soft: #2B2113;
+      --good: #3FBE82;
+      --echo: #2FB6A8;
+      --stage: #16130F;
+      --stage-ink: #CFC6BD;
+      --stage-rec: #F2643F;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF; --gold: #86590A; --gold-bright: #B4801A;
+    --gold-soft: #F9EED8; --good: #1A7149; --echo: #0A746B;
+    --stage: #16130F; --stage-ink: #CFC6BD; --stage-rec: #F2643F;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+    --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+    --accent-soft: #2E1811; --on-accent: #1F0C05; --gold: #E6A94B; --gold-bright: #E6A94B;
+    --gold-soft: #2B2113; --good: #3FBE82; --echo: #2FB6A8;
+    --stage: #16130F; --stage-ink: #CFC6BD; --stage-rec: #F2643F;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Animation // 20-Hour Sprint", so this
+     has to reach everything rather than just code blocks. Both properties are
+     INHERITED, so declaring them on body covers every element, including any that
+     take var(--mono) from an inline style attribute, which no selector list can
+     ever reach. The form controls are named explicitly because browsers do not
+     inherit font properties into them. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px 80px; }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;
+  }
+
+  /* ---- Header ---- */
+  header.hero { padding: 56px 0 32px; border-bottom: 1px solid var(--border); }
+  .eyebrow {
+    font-family: var(--mono); font-size: 12px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--accent); font-weight: 600;
+  }
+  .trackback { display: inline-block; font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; margin-bottom: 14px; }
+  .trackback:hover { color: var(--accent); }
+  h1 {
+    font-size: clamp(32px, 5vw, 52px); line-height: 1.05; margin: 14px 0 10px;
+    letter-spacing: -.02em; text-wrap: balance; font-weight: 800;
+  }
+  .lede { font-size: 18px; color: var(--ink-soft); max-width: 62ch; margin: 0; }
+
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: center; }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+
+  /* ---- Hero specimen: a bouncing ball with onion skin. The smallest honest
+     example of what you will PRODUCE (it is the Session 2 milestone), and it
+     animates because this subject's output is motion. With reduced motion on,
+     the script draws one still motion study instead. ---- */
+  .specimen { margin: 0; }
+  .stage-frame {
+    position: relative; border: 1px solid var(--border); border-radius: 12px;
+    overflow: hidden; background: var(--stage); box-shadow: var(--shadow);
+  }
+  .stage-frame canvas { display: block; width: 100%; height: auto; }
+  .stage-hud {
+    position: absolute; top: 10px; left: 12px; right: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--mono); font-size: 11px; letter-spacing: .08em;
+    color: var(--stage-ink); pointer-events: none;
+  }
+  .stage-hud .rec { color: var(--stage-rec); font-weight: 700; text-transform: uppercase; }
+  .stage-cap {
+    font-family: var(--mono); font-size: 11px; color: var(--stage-ink);
+    padding: 0 12px 10px; text-align: center;
+  }
+  /* Rule 28: the legend says what the three colours on the stage mean, which is
+     content, so it takes the prose-weight token. */
+  .legend {
+    display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px;
+    font-family: var(--mono); font-size: 11px; color: var(--ink-soft);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 2px solid var(--accent); }
+  .legend i.next { border-color: var(--echo); }
+  .legend i.now { background: var(--accent); }
+  /* Rule 28: says what the specimen is and when the reader will make it. */
+  .specimen-note { margin-top: 10px; font-size: 12.5px; color: var(--ink-soft); }
+
+  /* ---- Progress panel ---- */
+  .progress-panel {
+    margin-top: 32px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 22px 24px; box-shadow: var(--shadow);
+    display: grid; grid-template-columns: 1fr auto; gap: 18px 32px; align-items: center;
+  }
+  .pp-stats { display: flex; gap: 28px; flex-wrap: wrap; }
+  .pp-stat .num {
+    font-family: var(--mono); font-size: 26px; font-weight: 700; color: var(--ink);
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .pp-stat .lbl {
+    font-size: 12px; color: var(--ink-faint); text-transform: uppercase;
+    letter-spacing: .08em; margin-top: 6px;
+  }
+  .pp-stat .num.accent { color: var(--accent); }
+  .bar-wrap { grid-column: 1 / -1; }
+  .bar-track { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--gold-bright)); border-radius: 99px; transition: width .5s ease; }
+  /* Rule 28: reads "Not started, tick a session when you finish it", an instruction. */
+  .bar-caption { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12.5px; color: var(--ink-soft); }
+  .reset-btn {
+    background: none; border: 1px solid var(--border); color: var(--ink-faint);
+    font-family: var(--mono); font-size: 11px; padding: 5px 10px; border-radius: 7px;
+    cursor: pointer; letter-spacing: .04em;
+  }
+  .reset-btn:hover { color: var(--ink); border-color: var(--ink-faint); }
+  /* armed by the first tap of the two-tap reset: the accent says "this will act" */
+  .reset-btn.armed { color: var(--accent); border-color: var(--accent); }
+  .save-row { margin-top: 14px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  /* Rule 28: explains what Export/Import does, and reports the result after a
+     click ("Imported N entries"), so the reader has to be able to read it. */
+  .save-hint { font-size: 12px; color: var(--ink-soft); }
+
+  /* ---- Section headings ---- */
+  .sec { margin-top: 56px; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; }
+  .sec-head h2 { font-size: 24px; margin: 0; letter-spacing: -.01em; font-weight: 750; }
+  .sec-kicker { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); letter-spacing: .1em; }
+  .sec-sub { color: var(--ink-soft); margin: 0 0 26px; max-width: 68ch; }
+
+  /* ---- How it works strip ---- */
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .fact {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .fact .k { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--accent); }
+  .fact .v { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; }
+
+  /* ---- Levels ---- */
+  .level { margin-top: 30px; }
+  .level-head {
+    display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px;
+    padding-left: 4px;
+  }
+  .level-badge {
+    flex: none; width: 52px; height: 52px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent);
+    display: grid; place-items: center; font-family: var(--mono);
+    font-weight: 700; font-size: 16px; text-align: center; line-height: 1.1;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+  .level-badge small { display: block; font-size: 11px; letter-spacing: .1em; }
+  .level-title { font-size: 19px; font-weight: 750; margin: 2px 0 4px; }
+  .level-milestone {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 15px;
+    color: var(--gold); background: var(--gold-soft); border-radius: 8px;
+    padding: 4px 10px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent);
+    font-weight: 600;
+  }
+  .level-milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .sessions { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 20px 20px 18px; box-shadow: var(--shadow); position: relative;
+    display: flex; flex-direction: column; transition: border-color .2s, transform .2s;
+  }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+  .card.done::after {
+    content: "\2713 done"; position: absolute; top: 16px; right: 16px;
+    font-family: var(--mono); font-size: 11px; color: var(--good); font-weight: 700;
+  }
+  .card-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .snum {
+    font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent);
+    background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; letter-spacing: .03em;
+  }
+  .sdur { font-family: var(--mono); font-size: 11.5px; color: var(--ink-faint); }
+  .card h3 { font-size: 17px; margin: 0 0 10px; letter-spacing: -.01em; line-height: 1.25; padding-right: 44px; }
+  .learn { margin: 0 0 12px; padding-left: 18px; }
+  .learn li { font-size: 13.5px; color: var(--ink-soft); margin-bottom: 4px; }
+  .card-meta { margin-top: auto; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .mrow { font-size: 12.5px; display: flex; gap: 8px; }
+  .mrow .tag { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-faint); flex: none; width: 62px; padding-top: 1px; }
+  .mrow .txt { color: var(--ink-soft); }
+  .mrow .txt b { color: var(--gold); font-weight: 600; }
+  .check {
+    margin-top: 14px; display: flex; align-items: center; gap: 9px; cursor: pointer;
+    font-size: 13px; color: var(--ink-soft); user-select: none;
+  }
+  .check input { width: 16px; height: 16px; accent-color: var(--good); cursor: pointer; }
+  .check:hover { color: var(--ink); }
+  .card-open { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 8px 14px; border-radius: 8px; text-decoration: none; }
+  .card-open:hover { filter: brightness(1.06); }
+  .card-pending { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 11px; color: var(--ink-faint); border: 1px dashed var(--border); padding: 7px 11px; border-radius: 8px; letter-spacing: .02em; }
+
+  /* ---- Resources ---- */
+  .res-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .res {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column;
+  }
+  .res .rnum { font-family: var(--mono); font-size: 12px; color: var(--gold); font-weight: 700; }
+  .res h4 { margin: 6px 0 2px; font-size: 16px; }
+  .res .cost { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--good); margin-bottom: 8px; }
+  /* Rule 28: carries the price signal plus the author and publisher, all content. */
+  .res .cost.paid { color: var(--ink-soft); }
+  .res p { font-size: 13.5px; color: var(--ink-soft); margin: 0 0 10px; }
+  /* Rule 28: this is the "when to use this resource" guidance, the whole reason the
+     resource block is more useful than a list of links. Prose-weight token. */
+  .res .when { font-family: var(--mono); font-size: 11px; color: var(--ink-soft); margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border); }
+  .res a { color: var(--accent); text-decoration: none; font-size: 12.5px; font-family: var(--mono); word-break: break-all; }
+  .res a:hover { text-decoration: underline; }
+
+  /* ---- callout ---- */
+  .callout {
+    margin-top: 40px; background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 12px; padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .callout h3 { margin: 0 0 8px; font-size: 16px; }
+  .callout p { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; }
+  /* Rule 28: the footer explains where progress is stored and tells the reader to
+     use Export to keep a copy, which is an instruction. */
+  footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+
+  @media (max-width: 720px) {
+    .progress-panel { grid-template-columns: 1fr; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    .sessions { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="hero">
+    <!-- lh-theme:toggle:start -->
+    <div class="theme-slot"><button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button></div>
+    <script>
+      /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+      (function () {
+        var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+        if (!btn || !root) return;
+        var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+        function system() { return mq && mq.matches ? 'dark' : 'light'; }
+        function chosen() {
+          try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+        }
+        function choose(t) {
+          mem = t;
+          try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+        }
+        function render() {
+          var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+          if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+          btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+          btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+        }
+        btn.addEventListener('click', function () {
+          var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+          choose(next === system() ? null : next);
+          render();
+        });
+        if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+        if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+        render();
+      })();
+    </script>
+    <!-- lh-theme:toggle:end -->
+    <a class="trackback" href="index.html">&#8592; Learning Hub</a>
+    <div class="hero-grid">
+      <div>
+        <div class="eyebrow">Animation // 20-Hour Sprint</div>
+        <h1>Animation, one principle at a time</h1>
+        <p class="lede">You can already draw. This sprint teaches the other half: how to make a drawing move so it reads as heavy or light, sudden or slow, alive or mechanical. You learn the principles animators have relied on for a century and build every one of them yourself in Procreate Dreams on an iPad. Ten two-hour sessions, five levels, a milestone at every step.</p>
+      </div>
+
+      <div class="specimen">
+        <div class="stage-frame">
+          <div class="stage-hud"><span class="rec">Play</span><span id="hudTc">00:00 &middot; F00</span></div>
+          <canvas id="stage" width="560" height="400" role="img" aria-label="A ball bouncing three times across a dark stage. Faint outlines trail behind it and lead ahead of it, showing where it was and where it is going."></canvas>
+          <div class="stage-cap">Onion skin: faint copies of the frames before and after this one.</div>
+        </div>
+        <div class="legend">
+          <span><i></i>Earlier frames</span>
+          <span><i class="next"></i>Later frames</span>
+          <span><i class="now"></i>This frame</span>
+        </div>
+        <div class="specimen-note">A bouncing ball, the first exercise every animator does. It squashes when it lands and hangs at the top of each arc. By the end of Level 1 you will have made your own.</div>
+      </div>
+    </div>
+
+    <div class="progress-panel">
+      <div class="pp-stats">
+        <div class="pp-stat"><div class="num accent" id="stat-sessions">0/10</div><div class="lbl">Sessions done</div></div>
+        <div class="pp-stat"><div class="num" id="stat-level">Level 1</div><div class="lbl">Current level</div></div>
+        <div class="pp-stat"><div class="num" id="stat-hours">0h</div><div class="lbl">Hours invested</div></div>
+      </div>
+      <button class="reset-btn" id="reset">reset progress</button>
+      <div class="bar-wrap">
+        <div class="bar-track"><div class="bar-fill" id="bar"></div></div>
+        <div class="bar-caption"><span id="bar-label">Not started, tick a session when you finish it</span><span id="bar-pct">0%</span></div>
+      </div>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole Learning Hub).</span>
+    </div>
+  </header>
+
+  <!-- HOW IT WORKS -->
+  <section class="sec">
+    <div class="sec-head"><span class="sec-kicker">// the shape</span><h2>How this Sprint Works</h2></div>
+    <p class="sec-sub">Each session is about 1h45 of hands-on work plus a built-in 15-minute review. This is a workbook, not a video course: you read a short idea on this site, then pick up the iPad and make it move, because you learn animation by animating. The drawing stays simple on purpose (a ball, a sack, a stick figure) so all your attention goes to motion. The arc: how motion reads, the core principles, the Procreate Dreams toolset, a character and a scene, then a finished short film.</p>
+    <div class="facts">
+      <div class="fact"><div class="k">5</div><div class="v">Levels, beginner &rarr; advanced, each with a clear "you can now&hellip;" milestone.</div></div>
+      <div class="fact"><div class="k">10</div><div class="v">Two-hour hands-on workbooks you complete in Procreate Dreams. They open here one at a time as each is finished.</div></div>
+      <div class="fact"><div class="k">12</div><div class="v">Principles of animation, one or two per session, each one built with your own hands rather than described.</div></div>
+      <div class="fact"><div class="k">&sum;</div><div class="v">Cumulative review, later sessions re-test earlier ones (spaced practice).</div></div>
+    </div>
+  </section>
+
+  <!-- LEVELS -->
+  <section class="sec">
+    <div class="sec-head"><span class="sec-kicker">// the path</span><h2>The Five Levels</h2></div>
+    <p class="sec-sub"><b>This track is still being made.</b> A card with an <b>Open workbook</b> button is finished and ready; a card marked <b>Not built yet</b> shows what is planned and opens when its session is done. Work them in order, Session 1 through 10, since later sessions build on earlier ones and re-test them. Tick the box when you finish a session so this page tracks where you are.</p>
+
+    <div id="level-track"></div>
+  </section>
+
+  <div class="callout">
+    <h3>Using this Hub</h3>
+    <p><b>What you need.</b> An iPad, since neither app runs on a phone or a computer, and two paid apps from the App Store, each bought once with no subscription: <b>Procreate Dreams</b>, where you animate, from Session 1, and <b>Procreate</b>, where you draw and paint artwork to animate, from Level 3. An Apple Pencil is what the sessions assume, and Procreate Dreams also works with a finger. Session 1 walks you through getting Procreate Dreams and finding your way around it.</p>
+    <p><b>What you do not need.</b> Any animation experience, or polished drawing. If you can sketch a ball and a stick figure, you can do every exercise.</p>
+    <p><b>Go in order.</b> Every session assumes the one before it. Timing and spacing, from Session 1, sit underneath everything else on this page.</p>
+    <p><b>Two hours is a guide, not a target.</b> Finishing in ninety minutes is fine, and so is taking three hours.</p>
+    <p><b>Tick sessions as you finish them</b> so the panel above stays honest, and export a copy if you switch browsers or devices.</p>
+  </div>
+
+  <!-- RESOURCES -->
+  <section class="sec">
+    <div class="sec-head"><span class="sec-kicker">// keep going</span><h2>Top 5 Resources</h2></div>
+    <p class="sec-sub">Four of these five are free. Each is here for a specific job, so use them where they help rather than working through them end to end.</p>
+    <div class="res-grid">
+      <div class="res">
+        <div class="rnum">01</div>
+        <h4>Alan Becker: 12 Principles of Animation</h4>
+        <div class="cost">Free &middot; YouTube &middot; AlanBeckerTutorials</div>
+        <p>The official full series in one video: each of the twelve principles shown with a simple animated example. The clearest short picture of what each principle looks like when it works.</p>
+        <a href="https://www.youtube.com/watch?v=uDqjIdI4bF4" target="_blank" rel="noopener">youtube.com &middot; 12 Principles (Official Full Series)</a>
+        <div class="when">Before: watch the matching principle before each session in Levels 1, 2 and 4.</div>
+      </div>
+      <div class="res">
+        <div class="rnum">02</div>
+        <h4>Procreate Dreams Handbook</h4>
+        <div class="cost">Free &middot; official</div>
+        <p>Procreate&rsquo;s own manual for the app, one page per feature: the Timeline, keyframes, Performing, easing, the Flipbook, sharing a finished movie. When a button in a session is not where you expect, this is the page that is kept up to date.</p>
+        <a href="https://help.procreate.com/dreams/handbook/introduction" target="_blank" rel="noopener">help.procreate.com &middot; Dreams Handbook</a>
+        <div class="when">During: keep it open in another tab while you work.</div>
+      </div>
+      <div class="res">
+        <div class="rnum">03</div>
+        <h4>Procreate: free tutorials for beginners</h4>
+        <div class="cost">Free &middot; official list of community videos</div>
+        <p>A short list of video tutorials picked by Procreate. Procreate notes on the page that they were recorded on an early release and that features have been added and changed since, so expect some screens to look different from yours.</p>
+        <a href="https://help.procreate.com/articles/zynkkd-community-tutorials" target="_blank" rel="noopener">help.procreate.com &middot; free tutorials</a>
+        <div class="when">After: Level 3, to watch someone else work in the app.</div>
+      </div>
+      <div class="res">
+        <div class="rnum">04</div>
+        <h4>Brooke Glaser: Learn Procreate Dreams FAST</h4>
+        <div class="cost">Free &middot; YouTube &middot; Brooke Glaser</div>
+        <p>One step-by-step walkthrough of the app for beginners, and one of the videos on Procreate&rsquo;s list above, so the same caution applies: it shows an early release. Watch it for the overall way of working rather than for where each button sits.</p>
+        <a href="https://www.youtube.com/watch?v=AAtvnzwK_8M" target="_blank" rel="noopener">youtube.com &middot; Learn Procreate Dreams FAST</a>
+        <div class="when">During: around Sessions 5 and 6.</div>
+      </div>
+      <div class="res">
+        <div class="rnum">05</div>
+        <h4>The Animator&rsquo;s Survival Kit</h4>
+        <div class="cost paid">Paid &middot; Richard Williams &middot; Farrar, Straus and Giroux</div>
+        <p>The book working animators keep on the desk. Hundreds of drawn examples of timing, spacing and above all walks, by the animation director of <i>Who Framed Roger Rabbit</i>. It is about drawing by hand, not about any app, which is why it does not go out of date.</p>
+        <a href="https://academic.macmillan.com/academictrade/9780865478978/theanimatorssurvivalkit" target="_blank" rel="noopener">macmillan.com &middot; The Animator&rsquo;s Survival Kit</a>
+        <div class="when">Throughout, and especially Session 7 on walks.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Animation // 20-Hour Sprint &middot; ten sessions, five levels, about twenty hours. Your progress lives in this browser; use Export to keep a copy.
+  </footer>
+</div>
+
+<script>
+  var BUILT = [];  /* session numbers that are live on the site; add each one as it ships */
+
+  /* Session links. null means derive local site filenames, which is what the site
+     wants. The internal claude.ai variant is generated by
+     tools/learning-hub-hosting/build-artifact-variant.js, which replaces this one
+     declaration with an {n: artifactUrl} map. Keep it on its own line: it is the
+     single swap point between the two publish targets. */
+  var LINKS = null;
+
+  var LEVELS = [
+    { n: 1, title: "How motion reads",
+      milestone: "Animate a bouncing ball that has weight.",
+      sessions: [
+        { n: 1, title: "Timing &amp; Spacing",
+          learn: ["Getting Procreate Dreams and finding your way around it",
+                  "Frames, frame rate, and turning seconds into frames",
+                  "Keyframes: you set the poses that matter and the app fills in the rest",
+                  "Timing (how long a move takes) and spacing (how the distance is shared out), the two dials under every motion"],
+          ms: "Make one move read as light, then as heavy, by changing only its timing.",
+          res: "Procreate Dreams Handbook (free)",
+          rev: "Close the app, open it again, and rebuild the fast and slow versions without looking anything up." },
+        { n: 2, title: "The Bouncing Ball",
+          learn: ["Arcs: why living things and thrown things move along curves",
+                  "Slow in and slow out, shown by spacing that bunches up at the top of each bounce",
+                  "Squash and stretch, and keeping the ball's volume the same while it changes shape",
+                  "Planning a bounce: the contact, the squash, the stretch and the top of the arc"],
+          ms: "Animate a bouncing ball that has weight.",
+          res: "Alan Becker: 12 Principles (free)",
+          rev: "Animate the same bounce as a bowling ball, then as a balloon, changing only timing and spacing." }
+      ] },
+    { n: 2, title: "Core principles I",
+      milestone: "Give a simple object a wind-up, an action and a settle.",
+      sessions: [
+        { n: 3, title: "Anticipation &amp; Follow-Through",
+          learn: ["Anticipation: the wind-up that tells the eye what is about to happen",
+                  "Follow-through and overlapping action: parts that keep moving after the body stops",
+                  "Drag, and why the loose end of anything arrives late",
+                  "Planning an action as three beats: wind-up, action, settle"],
+          ms: "Animate a flour sack or a pendulum with a wind-up and an overlapping settle.",
+          res: "Alan Becker: 12 Principles (free)",
+          rev: "Take your Session 2 ball and add a tail that drags behind it and settles after it lands." },
+        { n: 4, title: "Easing &amp; Arcs",
+          learn: ["Easing: reshaping the spacing between two keyframes without redrawing anything",
+                  "Reading a move as slow in, slow out, or both, and choosing on purpose",
+                  "Checking an arc by tracing the path a point travels",
+                  "When even spacing is the right answer, and what it says about the object"],
+          ms: "Take one mechanical move and ease it three different ways, each for a stated reason.",
+          res: "Procreate Dreams Handbook (free)",
+          rev: "Rebuild Session 1's crossing so it starts slowly and stops slowly, then explain what changed in the spacing." }
+      ] },
+    { n: 3, title: "Dreams as a motion machine",
+      milestone: "Animate the same idea twice: once with keyframes, once drawn by hand.",
+      sessions: [
+        { n: 5, title: "Keyframe Animation",
+          learn: ["Keyframing more than one property of the same object, such as where it is and how big it is",
+                  "Grouping parts so a whole object moves while its pieces move inside it",
+                  "Bringing artwork in from Procreate and getting it ready to move",
+                  "Offsetting keyframes so parts do not all move at once"],
+          ms: "Animate an object made of several parts using only keyframes.",
+          res: "Procreate Dreams Handbook (free)",
+          rev: "Add anticipation and follow-through from Session 3 to one part of your object." },
+        { n: 6, title: "Frame-by-Frame &amp; Performing",
+          learn: ["Straight ahead and pose to pose: two ways to plan a hand-drawn move",
+                  "Drawing on ones and on twos, and what each costs you",
+                  "The Flipbook and onion skins: seeing the drawings either side of the one you are on",
+                  "Performing: recording a move live with a finger or Apple Pencil"],
+          ms: "Draw a short hand-made loop that plays smoothly.",
+          res: "The Animator's Survival Kit (paid)",
+          rev: "Find the weakest drawing in your loop and redraw it with onion skin on." }
+      ] },
+    { n: 4, title: "Character &amp; scene",
+      milestone: "Animate a character walking through a staged shot.",
+      sessions: [
+        { n: 7, title: "The Walk Cycle",
+          learn: ["The four poses of a walk: contact, down, passing and up",
+                  "Making the cycle loop, and keeping a planted foot from sliding",
+                  "Changing timing and pose to change the character: heavy, light, tired, proud",
+                  "Secondary action: what the arms and head do while the legs walk"],
+          ms: "Animate a walk cycle that loops cleanly.",
+          res: "The Animator's Survival Kit (paid)",
+          rev: "Change only the timing and the down pose to turn your walk into a different character." },
+        { n: 8, title: "Staging &amp; Camera",
+          learn: ["Staging: one clear idea per shot, readable in silhouette",
+                  "Appeal, and exaggeration that makes a pose read faster",
+                  "A camera move without a camera: sliding and scaling the whole scene for a pan or a push-in",
+                  "Layering foreground and background so a shot has depth"],
+          ms: "Build a staged shot with one deliberate pan or push-in.",
+          res: "Alan Becker: 12 Principles (free)",
+          rev: "Restage your shot so it still reads with every character filled in solid black." }
+      ] },
+    { n: 5, title: "Bring it together",
+      milestone: "Finish and export a short film of your own.",
+      sessions: [
+        { n: 9, title: "Full Short Workflow",
+          learn: ["Thumbnails and a storyboard for a film of ten to fifteen seconds",
+                  "Preparing artwork in Procreate so it is ready to animate",
+                  "Blocking the whole film in rough before polishing any of it",
+                  "Adding sound, and timing action to it"],
+          ms: "Cut a rough version of your whole short, start to finish.",
+          res: "Procreate Dreams Handbook (free)",
+          rev: "Watch your rough cut three times and write down the weakest second." },
+        { n: 10, title: "Polish &amp; Final",
+          learn: ["Solid drawing: keeping forms consistent as they turn and move",
+                  "A polish pass against all twelve principles",
+                  "Exporting your film as a video file",
+                  "The comprehensive final, covering all ten sessions"],
+          ms: "Finish and export a short film of your own.",
+          res: "The Animator's Survival Kit (paid)",
+          rev: "The comprehensive final, covering all ten sessions." }
+      ] }
+  ];
+
+  /* Level track rendered from data, matching python-hub / sql-hub / git-hub / api-hub / ps-hub.
+     MUST run before the progress IIFE, which queries input[data-check] immediately. */
+  (function renderLevels() {
+    var track = document.getElementById("level-track");
+    if (!track) { return; }
+
+    function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+    function sessionHref(n) {
+      return LINKS ? LINKS[n] : "anim-session-" + pad(n) + ".html";
+    }
+
+    function sessionCard(s, levelNo) {
+      var bullets = s.learn.map(function (b) { return "<li>" + b + "</li>"; }).join("");
+      var isBuilt = BUILT.indexOf(s.n) !== -1;
+      var action = isBuilt
+        ? '<a class="card-open" href="' + sessionHref(s.n) + '" target="_blank" rel="noopener">Open workbook &#8599;</a>'
+        : '<span class="card-pending">Not built yet</span>';
+      return '<div class="card" data-session="' + s.n + '" data-level="' + levelNo + '">' +
+               '<div class="card-top"><span class="snum">S' + pad(s.n) + '</span>' +
+               '<span class="sdur">1h45 + 15m review</span></div>' +
+               "<h3>" + s.title + "</h3>" +
+               '<ul class="learn">' + bullets + "</ul>" +
+               '<div class="card-meta">' +
+                 '<div class="mrow"><span class="tag">Milestone</span><span class="txt"><b>' + s.ms + "</b></span></div>" +
+                 '<div class="mrow"><span class="tag">Resource</span><span class="txt">' + s.res + "</span></div>" +
+                 '<div class="mrow"><span class="tag">Review</span><span class="txt">' + s.rev + "</span></div>" +
+               "</div>" +
+               '<label class="check"><input type="checkbox" data-check="' + s.n + '"> Mark session complete</label>' +
+               action +
+             "</div>";
+    }
+
+    var html = LEVELS.map(function (lv) {
+      var cards = lv.sessions.map(function (s) { return sessionCard(s, lv.n); }).join("");
+      return '<div class="level">' +
+               '<div class="level-head">' +
+                 '<div class="level-badge">LVL<small>' + pad(lv.n) + "</small></div>" +
+                 "<div>" +
+                   '<div class="level-title">' + lv.title + "</div>" +
+                   '<span class="level-milestone"><span class="flag">Milestone</span> ' + lv.milestone + "</span>" +
+                 "</div>" +
+               "</div>" +
+               '<div class="sessions">' + cards + "</div>" +
+             "</div>";
+    }).join("");
+
+    track.innerHTML = html;
+  })();
+
+  (function () {
+    var KEY = "anim-sprint-progress-v1";
+    var TOTAL = 10;
+
+    function load() {
+      try { return JSON.parse(localStorage.getItem(KEY)) || {}; }
+      catch (e) { return {}; }
+    }
+    function save(state) {
+      try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    var boxes = Array.prototype.slice.call(document.querySelectorAll(".check input"));
+    var elSessions = document.getElementById("stat-sessions");
+    var elLevel = document.getElementById("stat-level");
+    var elHours = document.getElementById("stat-hours");
+    var elBar = document.getElementById("bar");
+    var elBarLabel = document.getElementById("bar-label");
+    var elBarPct = document.getElementById("bar-pct");
+
+    function render() {
+      var state = load();
+      var done = 0;
+
+      boxes.forEach(function (b) {
+        var id = b.getAttribute("data-check");
+        var on = !!state[id];
+        b.checked = on;
+        if (on) { done++; }
+        var card = b.closest(".card");
+        if (card) { card.classList.toggle("done", on); }
+      });
+
+      var pct = Math.round(done / TOTAL * 100);
+      elSessions.textContent = done + "/" + TOTAL;
+      elHours.textContent = (done * 2) + "h";
+      elBar.style.width = pct + "%";
+      elBarPct.textContent = pct + "%";
+
+      if (done === 0) {
+        elLevel.textContent = "Level 1";
+        elBarLabel.textContent = "Not started, tick a session when you finish it";
+      } else if (done >= TOTAL) {
+        elLevel.textContent = "Complete";
+        elBarLabel.textContent = "All ten sessions done";
+      } else {
+        elLevel.textContent = "Level " + Math.min(5, Math.floor(done / 2) + 1);
+        elBarLabel.textContent = done + " of " + TOTAL + " sessions done";
+      }
+    }
+
+    boxes.forEach(function (b) {
+      b.addEventListener("change", function () {
+        var state = load();
+        var id = b.getAttribute("data-check");
+        if (b.checked) { state[id] = true; } else { delete state[id]; }
+        save(state);
+        render();
+      });
+    });
+
+    /* Two-tap reset, identical on every track Hub. The claude.ai artifact viewer
+       never shows a browser confirm dialog (it answers "no" at once), so the page
+       asks for itself: the first tap arms the button for four seconds, and only a
+       second tap inside that window clears. Same behaviour on the site. */
+    var resetBtn = document.getElementById("reset");
+    var resetLabel = resetBtn.textContent, resetTimer = null;
+    function disarmReset() {
+      clearTimeout(resetTimer); resetTimer = null;
+      resetBtn.textContent = resetLabel; resetBtn.classList.remove("armed");
+    }
+    resetBtn.addEventListener("click", function () {
+      if (!resetTimer) {
+        resetBtn.textContent = "tap again to clear";
+        resetBtn.classList.add("armed");
+        resetTimer = setTimeout(disarmReset, 4000);
+        return;
+      }
+      disarmReset();
+      save({});
+      render();
+    });
+
+    render();
+
+    // File-based export / import of ALL progress on this origin, every track.
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById("save-hint");
+    document.getElementById("export-btn").addEventListener("click", function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "learning-hub-progress.json";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      sHint.textContent = "Downloaded learning-hub-progress.json";
+    });
+    var sFile = document.getElementById("import-file");
+    document.getElementById("import-btn").addEventListener("click", function () { sFile.click(); });
+    sFile.addEventListener("change", function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) { return; }
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); }
+        catch (e) { sHint.textContent = "That file is not a valid progress file."; return; }
+        if (!data || typeof data !== "object") { sHint.textContent = "That file is not a valid progress file."; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        sHint.textContent = "Imported " + n + " entries. Reloading...";
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = "";
+    });
+  })();
+
+  /* ---- Hero specimen: a bouncing ball with onion skin ----
+     The one track whose specimen animates, because its output is motion. The
+     canvas paints its own fixed colours: the stage is dark in both themes.
+     With prefers-reduced-motion it draws one still motion study and stops. */
+  (function () {
+    var canvas = document.getElementById("stage"); if (!canvas || !canvas.getContext) { return; }
+    var ctx = canvas.getContext("2d"); if (!ctx) { return; }
+    var hud = document.getElementById("hudTc");
+    var W = canvas.width, H = canvas.height;
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var mL = 70, mR = 70, mT = 70, mB = 64, r = 26;
+    var bounces = 3;
+    var PAST = "#F2542D", NEXT = "#2FB6A8", STAGE = "#16130F";
+
+    function sample(t) {
+      var x = mL + t * (W - mL - mR);
+      var s = Math.abs(Math.sin(t * bounces * Math.PI));
+      var groundY = H - mB - r, apexY = mT + r;
+      var y = groundY - (groundY - apexY) * s;
+      var contact = Math.pow(1 - s, 6);
+      return { x: x, y: y, sx: 1 + 0.42 * contact, sy: 1 - 0.40 * contact };
+    }
+    function drawBall(p, color, alpha, outline) {
+      var rx = r * p.sx, ry = r * p.sy;
+      var cy = p.y + (r - ry);
+      ctx.save(); ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.ellipse(p.x, cy, rx, ry, 0, 0, Math.PI * 2);
+      if (outline) { ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke(); }
+      else {
+        var g = ctx.createRadialGradient(p.x - rx * .3, cy - ry * .4, 2, p.x, cy, rx * 1.15);
+        g.addColorStop(0, "#FFD9C9"); g.addColorStop(.5, color); g.addColorStop(1, "#B3311A");
+        ctx.fillStyle = g; ctx.fill();
+      }
+      ctx.restore();
+    }
+    function backdrop() {
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = STAGE; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = "rgba(255,255,255,.045)"; ctx.lineWidth = 1;
+      for (var gx = mL; gx <= W - mR + 1; gx += (W - mL - mR) / 12) {
+        ctx.beginPath(); ctx.moveTo(gx, mT - 20); ctx.lineTo(gx, H - mB + 18); ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(255,255,255,.14)"; ctx.beginPath();
+      ctx.moveTo(mL - 10, H - mB + r); ctx.lineTo(W - mR + 10, H - mB + r); ctx.stroke();
+    }
+
+    if (reduce) {
+      backdrop();
+      for (var i = 0; i <= 14; i++) {
+        if (i !== 7) { drawBall(sample(i / 14), i < 7 ? PAST : NEXT, 0.34, true); }
+      }
+      drawBall(sample(7 / 14), PAST, 1, false);
+      if (hud) { hud.textContent = "STILL · 15 FRAMES"; }
+      return;
+    }
+
+    var t0 = null, DUR = 4200, FPS = 24;
+    function frame(now) {
+      if (t0 === null) { t0 = now; }
+      var t = ((now - t0) % DUR) / DUR;
+      backdrop();
+      var span = 0.055;
+      [3, 2, 1].forEach(function (k, idx) {
+        var tt = t - k * span;
+        if (tt >= 0) { drawBall(sample(tt), PAST, [0.12, 0.22, 0.40][idx], true); }
+      });
+      [1, 2].forEach(function (k) {
+        var tt = t + k * span;
+        if (tt <= 1) { drawBall(sample(tt), NEXT, [0.24, 0.13][k - 1], true); }
+      });
+      var cur = sample(t); drawBall(cur, PAST, 1, false);
+      ctx.strokeStyle = PAST; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.moveTo(cur.x, mT - 24); ctx.lineTo(cur.x, H - mB + 22); ctx.stroke();
+      ctx.fillStyle = PAST; ctx.beginPath();
+      ctx.moveTo(cur.x - 6, mT - 24); ctx.lineTo(cur.x + 6, mT - 24);
+      ctx.lineTo(cur.x, mT - 15); ctx.closePath(); ctx.fill();
+      var total = Math.floor(t * (DUR / 1000) * FPS);
+      var sec = Math.floor(total / FPS), fr = total % FPS;
+      if (hud) { hud.textContent = "00:0" + sec + " · F" + (fr < 10 ? "0" : "") + fr; }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  })();
+</script>
+</body>
+</html>
