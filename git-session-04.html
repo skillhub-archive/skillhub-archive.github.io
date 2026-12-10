@@ -1591,7 +1591,7 @@ note: needs a chart
         b.addEventListener('click', function () {
           if (el.dataset.done) return; el.dataset.done = '1'; answered++;
           var ok = choice.correct; if (ok) quizCorrect++;
-          state.quiz[qi] = ok; save(state);
+          state.quiz[qi] = ok; (state.quizPick = state.quizPick || {})[qi] = choice.text; save(state);
           document.getElementById('c-quiz').textContent = quizCorrect;
           Array.prototype.forEach.call(opts.children, function (bb, i) {
             bb.disabled = true;
@@ -1625,7 +1625,15 @@ note: needs a chart
         });
         opts.appendChild(b);
       });
-      if (qi in state.quiz) { opts.children[state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0)].click(); }
+      if (qi in state.quiz) {
+        /* Replay the option the learner actually picked (2026-12-10). The pick is saved as
+           text because the options are shuffled on every load. No saved pick, or one that
+           no longer fits the saved verdict, falls back to the first option that does. */
+        var pick = (state.quizPick || {})[qi], pickIdx = -1;
+        choices.forEach(function (c, i) { if (c.text === pick) pickIdx = i; });
+        if (pickIdx < 0 || choices[pickIdx].correct !== !!state.quiz[qi]) pickIdx = state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0);
+        opts.children[pickIdx].click();
+      }
       wrap.appendChild(el);
     });
   }
@@ -1649,7 +1657,7 @@ note: needs a chart
     document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
   }
   function resetQuiz() {
-    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; save(state); buildQuiz();
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; state.quizPick = {}; save(state); buildQuiz();
   }
 
   document.getElementById('reset-part-1').addEventListener('click', resetTasks);
