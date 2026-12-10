@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canva Sprint &middot; Session 5: Your Style Sheet and System</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127912;</text></svg>">
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+<style>
+  /* Palette: "The Artboard". Magenta accent and mauve-biased neutrals, the same hues
+     as canva-hub.html, plus the feedback pairs a session needs. --bad is a warm brick
+     on purpose, so a wrong answer never looks like the magenta accent. --surface is a
+     pale tint, not pure white. Every text token clears WCAG AA 4.5:1 on every surface
+     it is painted on, in both modes (rule 28; canva-sprint/_build/verify_s1.py computes
+     them). Declared four times: change all four together. */
+  :root {
+    color-scheme: light;
+    --bg: #F7F3F6; --surface: #FDFAFC; --surface-2: #F0EAEF; --ink: #1C1520;
+    --ink-soft: #574C58; --ink-faint: #6A5E6C; --border: #E6DDE4; --accent: #B01C77;
+    --accent-soft: #FBEAF4; --on-accent: #FFFFFF;
+    --gold: #8A540C; --gold-bright: #C77F1A; --gold-soft: #FBF1DF;
+    --good: #1A744C; --good-soft: #E3F1E9; --bad: #A93A12; --bad-soft: #FBE9E1;
+    --shadow: 0 1px 2px rgba(28,21,32,.04), 0 6px 20px rgba(28,21,32,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+    --serif: Georgia, "Times New Roman", serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #120F14; --surface: #1A151C; --surface-2: #241D26; --ink: #F2ECF2;
+      --ink-soft: #B8ACB8; --ink-faint: #A195A3; --border: #2E2631; --accent: #F79BD3;
+      --accent-soft: #331C2B; --on-accent: #2A0F20;
+      --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2A2213;
+      --good: #3FBE82; --good-soft: #12261D; --bad: #FF9B73; --bad-soft: #2E1710;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F7F3F6; --surface: #FDFAFC; --surface-2: #F0EAEF; --ink: #1C1520;
+    --ink-soft: #574C58; --ink-faint: #6A5E6C; --border: #E6DDE4; --accent: #B01C77;
+    --accent-soft: #FBEAF4; --on-accent: #FFFFFF;
+    --gold: #8A540C; --gold-bright: #C77F1A; --gold-soft: #FBF1DF;
+    --good: #1A744C; --good-soft: #E3F1E9; --bad: #A93A12; --bad-soft: #FBE9E1;
+    --shadow: 0 1px 2px rgba(28,21,32,.04), 0 6px 20px rgba(28,21,32,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #120F14; --surface: #1A151C; --surface-2: #241D26; --ink: #F2ECF2;
+    --ink-soft: #B8ACB8; --ink-faint: #A195A3; --border: #2E2631; --accent: #F79BD3;
+    --accent-soft: #331C2B; --on-accent: #2A0F20;
+    --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2A2213;
+    --good: #3FBE82; --good-soft: #12261D; --bad: #FF9B73; --bad-soft: #2E1710;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Session NN // Level N", so this has to
+     reach everything rather than just code blocks. Both properties are INHERITED, so
+     declaring them on body covers every element, including any that take var(--mono)
+     from an inline style attribute, which no selector list can ever reach. The form
+     controls are named explicitly because browsers do not inherit font properties
+     into them. This replaced a hand-maintained selector list on 2026-09-10, after
+     that list was found stale on four tracks at once: an enumeration that has to be
+     extended by hand every time a selector takes var(--mono) will always drift. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px 90px; }
+
+  header.hero { padding: 30px 0 24px; border-bottom: 1px solid var(--border); }
+  .topnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .crumb { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hublink { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .hublink:hover { color: var(--accent); border-color: var(--accent); }
+  h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.08; margin: 6px 0 12px; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+  .goal { font-size: 17px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+  .milestone { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); background: var(--gold-soft); border-radius: 9px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent); font-weight: 600; }
+  .milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .howto { margin-top: 22px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .howto .ic { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 16px; flex: none; }
+  .howto p { margin: 0; font-size: 14px; color: var(--ink); }
+  .howto p + p { margin-top: 9px; }
+  .howto b { color: var(--accent); }
+
+  .prog { margin-top: 18px; display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .prog .p { text-align: center; }
+  .prog .p .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prog .p .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-top: 2px; }
+  .prog .reset { background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+  .prog .reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .save-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-hint { font-size: 12px; color: var(--ink-faint); }
+
+  .sec { margin-top: 46px; }
+  .sec > .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .sec > .sh .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 4px 9px; border-radius: 7px; letter-spacing: .04em; }
+  .sec > .sh h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .sec > .sh .part-reset { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; letter-spacing: .03em; flex: none; }
+  .sec > .sh .part-reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .sec > .sub { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; max-width: 70ch; }
+
+  .block { margin-bottom: 26px; }
+  .block h3 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .block p { margin: 0 0 12px; color: var(--ink-soft); }
+  .block p b, .block li b { color: var(--ink); }
+  ul.pts { margin: 0 0 12px; padding-left: 20px; }
+  ul.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--ink); overflow-wrap: anywhere; }
+
+  pre { margin: 0 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; display: block; }
+  /* Rule 28, semantic half: --ink-faint is for text that is MEANT to recede.
+     .cm carries every explanatory annotation inside a transcript ("three are open",
+     "one line, wrapped here"), which the learner has to read, so it takes a
+     prose-weight token. */
+  .cm { color: var(--ink-soft); }
+  /* an emphasised line inside a transcript-style box (family class, unused here) */
+  .cmd { color: var(--accent); font-weight: 700; }
+  .filebox { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+  .filebox .fbh { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .filebox pre { margin: 0; border: none; border-radius: 0; }
+
+  /* per-platform instruction rows (family class, unused here) */
+  .shells { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .srow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 13px; align-items: baseline; }
+  .srow + .srow { border-top: 1px dashed var(--border); }
+  .srow .sl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .srow code { background: none; padding: 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 620px) { .srow { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* a small table: editor parts, flyer pieces, the five tells */
+  .fam { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .frow { display: grid; grid-template-columns: 62px 200px 1fr; gap: 12px; padding: 9px 13px; align-items: baseline; }
+  .frow + .frow { border-top: 1px dashed var(--border); }
+  .frow .fc { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--gold); }
+  .frow .fn { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .frow .fd { font-size: 13px; color: var(--ink-soft); }
+  .frow.lbl .fc, .frow.lbl .fn, .frow.lbl .fd { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; }
+  @media (max-width: 680px) { .frow { grid-template-columns: 62px 1fr; } .frow .fd { grid-column: 1 / -1; } }
+
+  /* a wider first column, for rows whose first cell is a name rather than a number.
+     Same tokens as .fam (rule 28). Columns are re-set for this track below. */
+  .fam.wide .frow { grid-template-columns: 190px 200px 1fr; }
+  .fam.wide .frow .fc { font-size: 12.5px; word-break: break-word; }
+  @media (max-width: 760px) { .fam.wide .frow { grid-template-columns: 1fr; gap: 3px; } }
+
+  .task { border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, var(--border)); background: var(--gold-soft); border-radius: 12px; padding: 16px 18px; margin: 4px 0 6px; }
+  .task .th { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+  .task .th .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--gold-bright) 22%, transparent); padding: 2px 7px; border-radius: 5px; }
+  .task p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+  .task ol, .task ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink); }
+  .task li { margin-bottom: 4px; }
+  .task details { margin-top: 8px; }
+  .task summary { cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--gold); user-select: none; }
+  .task details pre { margin-top: 10px; }
+  .task .did { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13.5px; cursor: pointer; color: var(--ink); font-weight: 600; user-select: none; }
+  .task .did input { width: 17px; height: 17px; accent-color: var(--good); cursor: pointer; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 15px; box-shadow: var(--shadow); }
+  .card .ch { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+  .card .cn { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .card .cd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-left: auto; }
+  .card .prompt { font-size: 15.5px; font-weight: 600; margin: 2px 0 12px; }
+
+  /* the grey "before you predict" box on a predict drill */
+  .scen { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; margin: 0 0 11px; font-size: 12.5px; color: var(--ink-soft); }
+  .scen .sch { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 6px; }
+  .scen pre { margin: 0; background: none; border: none; padding: 0; }
+  .scen pre code { font-size: 12.5px; line-height: 1.65; }
+
+  .ans-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  input.pred { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); }
+  input.pred:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.code { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); resize: vertical; tab-size: 4; }
+  textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.primary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.good.on { background: var(--good); color: var(--on-accent); }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+
+  .reveal { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+  .reveal.show { display: block; }
+  .reveal .verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .reveal.right .verdict { color: var(--good); }
+  .reveal.wrong .verdict { color: var(--bad); }
+  .reveal .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 4px; }
+  .reveal p { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+  .reveal .selfgrade { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  /* Rule 28: this reads "After comparing yours with the reference:" and tells the learner
+     WHEN to press the two self-grade buttons, so it is an instruction, not a label. */
+  .reveal .sg-q { font-size: 13px; color: var(--ink-soft); }
+
+  /* Parsons: two side-by-side columns, decided once for this whole track. Tiles are
+     short sentences and wrap, so they always fit. minmax(0, 1fr) rather than 1fr so a
+     track can never be pushed wider than the card. */
+  .parsons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+  .pcol { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px; min-height: 130px; min-width: 0; }
+  .pcol .pcl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-bottom: 8px; display: block; }
+  .pline { display: block; width: 100%; text-align: left; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; cursor: pointer; color: var(--ink); white-space: pre; overflow-x: auto; }
+  .pline:hover { border-color: var(--accent); }
+  .pcol.sol .pline { border-left: 3px solid var(--accent); }
+  @media (max-width: 560px) { .parsons { grid-template-columns: minmax(0, 1fr); } }
+
+  /* faded blanks (narrowed to 12ch for this track's one-word answers, below) */
+  .faded pre { position: relative; }
+  input.blank { font-family: var(--mono); font-size: 13px; width: 22ch; text-align: center; padding: 1px 4px; border: none; border-bottom: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); border-radius: 3px 3px 0 0; }
+  input.blank:focus { outline: none; background: var(--accent-soft); }
+  input.blank.ok { border-color: var(--good); background: var(--good-soft); }
+  input.blank.no { border-color: var(--bad); background: var(--bad-soft); }
+
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 11px 14px; font-family: var(--sans); font-size: 14.5px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .opt .key { font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none; }
+  .pt { font-family: var(--mono); font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--good-soft); border-color: var(--good); }
+  .opt.correct .key { color: var(--good); }
+  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt.wrong .key { color: var(--bad); }
+  .opt.dim { opacity: .5; }
+
+  .deck { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+  .flashcard { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; user-select: none; }
+  .flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .flashcard .side-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .flashcard .fc-front { font-size: 18px; font-weight: 600; color: var(--ink); max-width: 48ch; }
+  .flashcard .fc-back { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 10px 16px; border-radius: 9px; max-width: 52ch; }
+  /* Rule 28: "tap card to reveal the answer" / "Did you recall it?" are the deck's
+     interaction instructions, which the learner has to read at least once. */
+  .flashcard .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .deck-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .deck-meta { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+  .deck-meta b { color: var(--ink); }
+  .deck-done { font-size: 15px; color: var(--good); font-weight: 600; }
+
+  .finalmsg { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+  .note { font-size: 13px; color: var(--ink-soft); background: var(--surface-2); border-radius: 9px; padding: 10px 14px; margin-bottom: 16px; border: 1px dashed var(--border); }
+  .note b { color: var(--ink); }
+  /* A collapsible .note (inherited from the API track's engine, unused in S1 but kept
+     so the component stays in the track's shared CSS): its summary must read as
+     clickable. Its text stays --ink-soft / --ink, both prose-weight (rule 28). */
+  details.note summary { cursor: pointer; }
+  details.note p { margin: 10px 0; }
+  details.note pre { background: var(--surface); }
+  /* Rule 28, semantic half: the footer holds the 15-minute review assignment,
+     which is an instruction, not a receding label. Prose-weight token. */
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .prog { grid-template-columns: repeat(2, 1fr); }
+    .prog .reset { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* A .note box may carry a kicker line (family class). */
+  .note .nk { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .note pre { margin: 8px 0; background: var(--surface); }
+  /* family class, unused here */
+  .sel-hint { font-size: 13px; color: var(--ink-soft); }
+  /* ---- Canva track additions. This subject's tiles, blanks and reference answers
+     are sentences, not code, so they wrap and use the reading font. ---- */
+  .pline { white-space: normal; font-family: var(--sans); font-size: 13.5px; line-height: 1.45; }
+  .reveal pre code, .card > pre code { white-space: pre-wrap; }
+  .reveal pre code { font-family: var(--sans); font-size: 13.5px; }
+  p.fill { margin: 0 0 12px; line-height: 2.3; font-size: 14.5px; color: var(--ink); }
+  p.fill input.blank { width: 12ch; }
+  .task a, .note a, .block p a { color: var(--accent); }
+  /* Table cells here hold words, not commands, so the middle column reads as prose. */
+  .frow .fn { font-family: var(--sans); font-size: 13px; }
+  .fam.wide .frow { grid-template-columns: 150px 220px 1fr; }
+  /* Rule 28: a caption explains what a diagram shows, so it is prose-weight. */
+  .cap { font-size: 12.5px; color: var(--ink-soft); margin: -4px 0 12px; text-align: center; }
+
+  /* One decorative figure (aria-hidden): a style sheet in miniature. The swatches use the
+     lesson's literal example colours and look the same in light and dark mode. Rule 28:
+     no text is painted in a literal colour, every word in the figure uses a palette token. */
+  .ssdia { display: flex; justify-content: center; margin: 0 0 10px; }
+  .ss-card { width: 100%; max-width: 300px; padding: 14px 16px; border: 1px solid var(--ink-faint); border-radius: 10px; font-family: var(--sans); color: var(--ink); }
+  .ss-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .ss-sw { flex: 1; height: 30px; border-radius: 4px; border: 1px solid var(--ink-faint); }
+  .pl-paper { background: #F7F3F6; } .pl-panel { background: #F0EAEF; } .pl-soft { background: #574C58; } .pl-ink { background: #1C1520; } .pl-accent { background: #B01C77; }
+  .ss-l1 { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; }
+  .ss-l2 { font-family: Georgia, "Times New Roman", serif; font-size: 26px; line-height: 1.15; margin: 2px 0 4px; }
+  .ss-l3 { font-size: 15px; font-weight: 700; }
+  .ss-l4 { font-size: 12px; line-height: 1.45; color: var(--ink-soft); margin: 2px 0 10px; }
+  .ss-btn { display: inline-block; padding: 6px 14px; border: 1px solid var(--ink-faint); border-radius: 4px; font-size: 12px; font-weight: 700; }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<div class="wrap">
+  <header class="hero">
+    <div class="topnav">
+      <div class="crumb">Session 05 // Level 3 &middot; Make It Repeatable</div>
+      <!-- lh-theme:toggle:start -->
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      <script>
+        /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+        (function () {
+          var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+          if (!btn || !root) return;
+          var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+          function system() { return mq && mq.matches ? 'dark' : 'light'; }
+          function chosen() {
+            try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+          }
+          function choose(t) {
+            mem = t;
+            try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+          }
+          function render() {
+            var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+            if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+            btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+            btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+          }
+          btn.addEventListener('click', function () {
+            var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+            choose(next === system() ? null : next);
+            render();
+          });
+          if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+          if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+          render();
+        })();
+      </script>
+      <!-- lh-theme:toggle:end -->
+      <a class="hublink" href="canva-hub.html" target="_blank" rel="noopener">&#8617; Hub</a>
+    </div>
+    <h1>Your Style Sheet and System</h1>
+    <p class="goal">Over four sessions you made a set of decisions: a grid, three sizes of type, two typefaces, five colours. Today you write them down in a form Canva can reuse, so that the next design starts from your decisions and not from a blank page. One page holds the whole look, one button copies a style, one copy starts a new design, and a name and a folder mean you can find it again.</p>
+    <span class="milestone"><span class="flag">Milestone</span> Apply your whole system to a blank design in under a minute.</span>
+
+    <div class="howto">
+      <span class="ic">5</span>
+      <div>
+        <p><b>Keep Canva open in a second browser tab, on a computer.</b> You read a short idea here, then switch tabs and do it. Today Canva itself will open more tabs, one for each new design.</p>
+        <p><b>You need:</b> the <b>Sprint flyer</b> design with the <b>Colour</b> and <b>Palette</b> pages from Session 4. This page uses Session 2&rsquo;s typed positions and guides, Session 3&rsquo;s type sizes and Session 4&rsquo;s five colour roles without explaining them again. Nothing here needs a paid plan.</p>
+      </div>
+    </div>
+
+    <div class="prog">
+      <div class="p"><div class="n"><span id="c-tasks">0</span>/6</div><div class="l">Hands-on done</div></div>
+      <div class="p"><div class="n"><span id="c-drills">0</span>/<span id="c-drills-total">9</span></div><div class="l">Drills correct</div></div>
+      <div class="p"><div class="n"><span id="c-cards">0</span>/<span id="c-cards-total">12</span></div><div class="l">Cards mastered</div></div>
+      <div class="p"><div class="n"><span id="c-writes">0</span>/<span id="c-writes-total">3</span></div><div class="l">Write-its done</div></div>
+      <div class="p"><div class="n"><span id="c-quiz">0</span>/<span id="c-quiz-total">6</span></div><div class="l">Quiz correct</div></div>
+      <button class="reset" id="reset-all">reset</button>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole sprint).</span>
+    </div>
+  </header>
+
+  <!-- ============ PART 1: LEARN & DO ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 1</span><h2>Learn &amp; Do</h2><button class="part-reset" id="reset-part-1">&#8635; reset part</button></div>
+    <p class="sub">Short concept, then immediately your turn, in Canva. Tick each box once you have done the task, not just read it.</p>
+
+    <div class="note"><b>How the steps on this page were written.</b> Every button, message and number below was tried in Canva&rsquo;s web editor on a free account, in Chrome on Windows, in December 2026, using the Acme Moving pages from Sessions 2 to 4. If a label does not match your screen, look for the nearest match in the same place.</div>
+
+    <div class="block" id="concept-a">
+      <h3>A. A system decides once</h3>
+      <p>Every design asks the same questions. Which colour is the background? How big is a headline? What does a button look like? If you answer them afresh each time, the answers drift, and two designs from the same company stop looking related. A <b>system</b> is your set of answers, made once and reused.</p>
+      <p>The simplest way to hold a system is a <b>style sheet</b>: one page that shows every decision as a real, working example. Yours needs four things on it: the five colours of your palette, one sample of each level of type, your button, and your company name.</p>
+      <div class="ssdia" aria-hidden="true">
+        <div class="ss-card">
+          <div class="ss-row"><span class="ss-sw pl-paper"></span><span class="ss-sw pl-panel"></span><span class="ss-sw pl-soft"></span><span class="ss-sw pl-ink"></span><span class="ss-sw pl-accent"></span></div>
+          <div class="ss-l1">LABEL</div>
+          <div class="ss-l2">Headline</div>
+          <div class="ss-l3">Introduction</div>
+          <div class="ss-l4">Body text, and soft ink for the lines that matter less.</div>
+          <div class="ss-btn">Button</div>
+        </div>
+      </div>
+      <p class="cap">A style sheet in miniature: the palette strip, then one sample of each thing you reuse.</p>
+      <p>You already own all of it. The palette strip is on your Palette page, and the type and the button are on your Colour page. Building the style sheet is a matter of bringing copies together, and that needs three moves. You have met the first and the third. The second is new.</p>
+      <div class="fam wide">
+        <div class="frow lbl"><div class="fc">Move</div><div class="fn">How</div><div class="fd">What Canva does</div></div>
+        <div class="frow"><div class="fc">Select several</div><div class="fn">Shift + click</div><div class="fd">Click the first thing, then hold Shift and click each of the others. All of them are selected together.</div></div>
+        <div class="frow"><div class="fc">Copy to another page</div><div class="fn">Ctrl+C, Ctrl+V</div><div class="fd">Copy, click an empty part of the other page, and paste. The copies land at the same X and Y they had on the first page.</div></div>
+        <div class="frow"><div class="fc">Move several at once</div><div class="fn">Group, type, Ungroup</div><div class="fd">Several things selected together have no X or Y to type into. Click Group and they do. Type the number, then click Ungroup. Ungroup lets go of every group in the selection, including anything that was already a group before you began.</div></div>
+      </div>
+      <p>Where should the samples go? One medium gap below the strip, using Session 2&rsquo;s medium size of 0.5. A thing ends at its Y plus its height. Your strip starts at Y 0.75 and its squares are 1.2 tall, so it ends at 1.95, and 0.5 below that is <b>2.45</b>.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Bring your samples onto one page</div>
+        <ol>
+          <li>Open your <b>Sprint flyer</b> design and scroll to the <b>Colour</b> page.</li>
+          <li>Click the line of small capitals at the top of the page once (the label you made in Session 3). Hold <b>Shift</b> and click, one after another: the headline, the introduction, the first blurb, the button and the web address. Six things are now selected, and the floating toolbar shows the word <b>Group</b>.</li>
+          <li>Press <b>Ctrl+C</b>.</li>
+          <li>Scroll to your <b>Palette</b> page. Click its title, replace the words with <b>Style sheet</b> and press Enter. Then click an empty part of that page, on the white of the page itself and not on the grey workspace around it, and press <b>Ctrl+V</b>. The copies arrive on top of your palette strip, because they keep the positions they had on the Colour page. They are still selected together.</li>
+          <li>Before you click anything else, click <b>Group</b> on the floating toolbar. Then click <b>Position</b>, double-click the number in the <b>Y</b> box, type <b>2.45</b> and press Enter. The whole block moves down, clear of the strip.</li>
+          <li>Click <b>Ungroup</b> on the floating toolbar, then click the grey workspace beside the page to let go.</li>
+        </ol>
+        <details><summary>Hint</summary><p>If a Shift+click picks up the panel band instead of a piece of text, click the grey workspace to let go of everything and start the selection again, clicking on the words themselves. If you clicked away after pasting and the copies are no longer selected together, click the Undo arrow in the top bar and paste again. Ungroup lets go of everything, including the blurb, which was a group of its own: its name and its sentence are now two separate boxes, and that is what you want here. In the example the pasted block was 6.74 tall, so at Y 2.45 it ended at 9.19, above the bottom margin line at 10.25. If your strip is not at Y 0.75 or your squares are not 1.2 tall, work out your own number the same way.</p></details>
+        <details><summary>What done looks like</summary><p>A page titled Style sheet. Along the top, your five squares. Below them, with a clear gap, a label, a headline, an introduction, a blurb name, a blurb sentence, a button and a web address, each one a separate thing you can click.</p></details>
+        <label class="did"><input type="checkbox" data-task="1"> My samples and my palette strip are on one Style sheet page</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-b">
+      <h3>B. Samples that explain themselves</h3>
+      <p>A style sheet is read months later, by you or by someone else, with no memory of why anything was chosen. So each sample should <b>say what it is</b>. A headline sample that reads &ldquo;Moves without the stress&rdquo; tells a reader nothing. One that reads &ldquo;Headline 48&rdquo; is the rule and its example in the same place.</p>
+      <p>The words to put on each sample are its <b>role</b> and its <b>size</b>: what it is for, and the one number someone would otherwise have to look up. You fixed those sizes in Session 3: 48 for the headline, 24 for the introduction under it, and 16 for everything else.</p>
+      <p>The last thing the sheet needs is your company name, set one deliberate way. A company name treated as a fixed piece of lettering is called a <b>wordmark</b>, and it is the simplest kind of logo: no drawing, only the name, always in the same typeface. Yours can be the name in your headline typeface at 24.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Label the samples and add a wordmark</div>
+        <ol>
+          <li>On the Style sheet page, double-click the headline sample, press <b>Ctrl+A</b> to select its words, and type <b>Headline 48</b>. Click the grey workspace to finish.</li>
+          <li>Do the same for the others. The label: <b>Label 16</b>. The introduction: <b>Intro 24, in ink</b>. The blurb name: <b>Name 16, bold</b>. The blurb sentence: <b>Body 16, soft ink</b>. The web address: <b>Web address 16</b>.</li>
+          <li>The button needs one more click. Click the button once to select it, then double-click the words on it. Press Ctrl+A, type <b>Button</b>, and click the grey workspace.</li>
+          <li>Now the wordmark. Click the headline sample once and click <b>Duplicate</b> on the floating toolbar.</li>
+          <li>Double-click the copy, press Ctrl+A, and type your company name. Click the grey workspace, then click the copy once to select it.</li>
+          <li>Click the size number on the toolbar, type <b>24</b> and press Enter.</li>
+          <li>Move the copy into the empty space below your samples. In Position, double-click <b>X</b> and type <b>0.75</b>. Then double-click <b>Y</b> and type a number that puts it a small gap below your lowest sample: in the example that was <b>9.44</b>. If your samples already reach the bottom margin line, delete the web address sample to make room: it repeats the soft ink of the sample above it.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Your label is set in capitals from Session 3, so whatever you type into it shows as capitals. If you type on the button without being in typing mode, letter keys act as Canva shortcuts and odd things appear, such as a stray text box: click the Undo arrow until they are gone, then select the button and double-click its words again. If your sizes are not 16, 24 and 48, type your own numbers: the sheet records what you really use. The size box on the toolbar takes a single click, unlike the boxes in Position. Ctrl+A does two jobs: while you are typing in a text box it selects the words in that box, and when you are not typing it selects everything on the page. The copy that Duplicate makes sits on top of the original, a little down and to the right, so the two look tangled until you move it. To find a Y for the wordmark, click your lowest sample, add its Y and its Height, and add a small gap of 0.25.</p></details>
+        <details><summary>What done looks like</summary><p>Every sample on the page names its own role and size, and none of them still carries words from the flyer. Your company name sits below the samples in your headline typeface at 24, with its left edge on the margin line.</p></details>
+        <label class="did"><input type="checkbox" data-task="2"> Every sample is labelled and my wordmark is on the sheet</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-c">
+      <h3>C. Copy style: a look in two clicks</h3>
+      <p>A sample on a style sheet is only useful if its look can be moved onto other text quickly. Canva&rsquo;s tool for that is <b>Copy style</b>, a button with a paint roller on it at the right-hand end of the toolbar. It takes two clicks: one on the button while the thing with the look is selected, and one on the thing that should receive it.</p>
+      <p>Four facts about it are worth knowing before you use it.</p>
+      <div class="fam wide">
+        <div class="frow lbl"><div class="fc">Fact</div><div class="fn">In short</div><div class="fd">What was seen when this was tested</div></div>
+        <div class="frow"><div class="fc">What it carries</div><div class="fn">Font, size, colour</div><div class="fd">A plain text box in Canva Sans 12 took the headline&rsquo;s typeface, its size of 48 and its ink colour in one click.</div></div>
+        <div class="frow"><div class="fc">What it leaves</div><div class="fn">Words and width</div><div class="fd">The words stay as they were. A text box that already had a width kept it, so bigger words wrapped onto more lines.</div></div>
+        <div class="frow"><div class="fc">How long it lasts</div><div class="fn">One use</div><div class="fd">After one paste it switches itself off. To style a second thing, click Copy style again.</div></div>
+        <div class="frow"><div class="fc">How far it reaches</div><div class="fn">Any page</div><div class="fd">You can copy on one page, scroll to another page of the same design, and click there. It also works from one shape to another, where it carries the fill colour and leaves the size alone.</div></div>
+      </div>
+      <p>Copy style suits text. For a whole object, such as your button or your panel band, it is quicker and safer to copy the thing itself with Ctrl+C and Ctrl+V, because then its size and its words come too.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Style plain text from your sheet</div>
+        <ol>
+          <li>Click <b>+ Add page</b> below your last page and title the new page <b>System test</b>.</li>
+          <li>In the left rail click <b>Text</b>, then the <b>Add a text box</b> button at the top of the panel. A small text box appears in the middle of the page, ready for typing. Press Ctrl+A and type <b>Spring offer</b>. Click the grey workspace.</li>
+          <li>Add a second text box the same way and type <b>Ten per cent off every local move booked in March.</b> Click the grey workspace, then drag the second box below the first so that they do not overlap.</li>
+          <li>Scroll to your Style sheet page and click the <b>Headline 48</b> sample once. Click <b>Copy style</b>, the paint roller at the right-hand end of the toolbar. A message reads <b>Style copied. Select to apply.</b></li>
+          <li>Scroll back to the System test page and click <b>Spring offer</b> once. It becomes a headline.</li>
+          <li>Repeat steps 4 and 5 with the <b>Body 16, soft ink</b> sample and your sentence.</li>
+          <li>Click your new headline again. Nothing changes, because the style was used up in step 6. That is the one-use rule.</li>
+        </ol>
+        <details><summary>Hint</summary><p>If you cannot see the paint roller, your window may be narrow: look under the three dots at the end of the toolbar. If you click the wrong thing while a style is waiting, it takes the style: click the Undo arrow and start again from Copy style. The new text boxes start in Canva Sans at size 12, which is why they look so small. A new page takes the background of the page before it: if System test is not white or your paper colour, set its background as in Session 4. A new text box has no width of its own yet, so it grows to keep its words on one line: when this was tested, the styled sentence became about 5.5 in wide. If yours runs past the right margin line, or you want it on two lines, type a Width for it in Position, as in Session 2.</p></details>
+        <details><summary>What done looks like</summary><p>A page titled System test with two pieces of text that match your style sheet: a headline in your headline typeface at 48 in ink, and a sentence in your body typeface at 16 in soft ink. You never opened the font list, the size box or a colour panel to get there.</p></details>
+        <label class="did"><input type="checkbox" data-task="3"> I styled two plain text boxes with Copy style alone</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-d">
+      <h3>D. A starter design</h3>
+      <p>The style sheet lives inside one design. The next step is to make your system the place every new design begins. That is a <b>starter</b>: a design that holds your style sheet and your guides and nothing else. You never work in the starter. You make a copy of it, and work in the copy.</p>
+      <p>There are two ways to carry a system into another design, and they differ in one thing that matters.</p>
+      <div class="fam wide">
+        <div class="frow lbl"><div class="fc">Way</div><div class="fn">Carries</div><div class="fd">Does not carry</div></div>
+        <div class="frow"><div class="fc">Copy and paste into a new design</div><div class="fn">The samples, with their fonts and colours</div><div class="fd">The guides. A pasted page arrives in a design with no grid, and you have to add the guides again.</div></div>
+        <div class="frow"><div class="fc">File, Make a copy</div><div class="fn">Everything: the pages and the guides</div><div class="fd">Nothing is left behind. The copy opens in a new tab, with a name that begins &ldquo;Copy of&rdquo;.</div></div>
+      </div>
+      <p>So you build the starter once, the slow way, and after that every new design is one <b>Make a copy</b> away. Because guides belong to the whole design, every page you add to a copy has your grid on it as well.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Build your starter</div>
+        <ol>
+          <li>On your Style sheet page, click any sample once, then press <b>Ctrl+A</b>. Everything on that page is selected. Press <b>Ctrl+C</b>.</li>
+          <li>Click <b>File</b>, then <b>Create new design</b>. In the window that opens, click <b>Flyer (US)</b>. A new blank design opens in a new browser tab.</li>
+          <li>Click the blank page and press <b>Ctrl+V</b>. Your whole style sheet arrives, in the same positions. Notice that the page has no guide lines.</li>
+          <li>Add the guides exactly as in Session 2: <b>File</b>, <b>Rulers and guides</b>, <b>Add guides</b>, <b>Custom</b>. Two rows of boxes appear. First row: Columns <b>3</b>, Gap <b>0.5</b>, Margin <b>0.75</b>. Second row: Rows 0, Margin <b>0.75</b>. Click <b>Add guides</b>.</li>
+          <li>Name the design. Click <b>File</b>. At the top of the menu that opens is the design&rsquo;s name (Untitled design, or a few words taken from your page) with a pencil beside it. Click the pencil. Press Ctrl+A, type your company name followed by the word <b>starter</b>, and press Enter.</li>
+        </ol>
+        <details><summary>Hint</summary><p>If Flyer (US) is not shown, type flyer in the search box at the top of the Create a design window and choose the flyer that matches the shape of your Sprint flyer pages. If no purple guide lines show after you add them, the rulers and guides are switched off: click File, Rulers and guides, Show rulers and guides, as in Session 2. If nothing arrives when you paste, go back to the Sprint flyer tab, select and copy again, and return. The steps for Custom guides are in Session 2, Section A, if the boxes look unfamiliar. Your Sprint flyer tab stays open: Canva has put the new design in its own tab beside it.</p></details>
+        <details><summary>What done looks like</summary><p>A second design, in its own tab, named for your company with the word starter. It has one page, with your palette strip, your labelled samples and your wordmark on it, and the three-column grid from Session 2 showing over them.</p></details>
+        <label class="did"><input type="checkbox" data-task="4"> I have a starter design with my style sheet and my guides</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-e">
+      <h3>E. Names and folders</h3>
+      <p>A system you cannot find is not a system. Canva names every new design <b>Untitled design</b> and every copy <b>Copy of</b> something, and a few weeks of that produces a list nobody can read.</p>
+      <p>A good name answers three questions without the design being opened: <b>who</b> it is for, <b>what</b> it is, and <b>when</b> it was made. Put them in that order, the same way every time, and the names line up and are easy to scan: for example <b>Acme Moving, flyer, 2026-12</b>. Words such as final, new and latest answer none of the three.</p>
+      <p>A <b>folder</b> then keeps one company&rsquo;s designs together. Canva has folders on the free plan, and you can make one at the moment you file a design, from <b>File</b>, then <b>Move</b>.</p>
+      <p>Do not lean on search alone. When this was tested, Canva&rsquo;s project search found an older design by a word in its name, but it did not find a design that had been renamed a few minutes earlier. A folder shows you everything in it, whatever search knows.</p>
+      <p>One Canva feature you may meet here is the <b>Brand Kit</b>, under Brand in the left rail. On the free plan it holds three colours and nothing else: its logos, fonts and templates all carry the crown. Your style sheet already holds all five colours, your type and your wordmark, so this sprint does not use the Brand Kit.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Name and file both designs</div>
+        <ol>
+          <li>In your starter design, click <b>File</b>, then <b>Move</b>. A window opens that says where the design is saved now.</li>
+          <li>Click <b>Your Projects</b>, then <b>+ Create new</b> at the bottom of the window. If you already have folders, the window opens on two tabs, Recent and All: click <b>All</b> first, then Your Projects.</li>
+          <li>Under <b>New folder name</b>, type your company name. Click <b>Move to new folder</b>. A message confirms the move.</li>
+          <li>Switch to the tab with your Sprint flyer design. Rename it with <b>File</b> and the pencil: your company name, then <b>sprint pages</b>, then the year and month, so that it reads like <b>Acme Moving, sprint pages, 2026-12</b>.</li>
+          <li>Click <b>File</b>, then <b>Move</b>. This time the window lists your new folder under <b>Recent</b>. Click the folder, then click the purple <b>Move</b> button.</li>
+          <li>Check it. Open a new browser tab and go to <b>canva.com/projects</b>. In the list on the left, click <b>Your projects</b>. Your folder is under Folders, with a count of the items in it.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Just after a rename, the Move window may still show the old name in its heading. The move works all the same. The message that confirms a move has an Undo button, in case you chose the wrong folder. If your folder is not listed under Recent, click All, then Your Projects.</p></details>
+        <details><summary>What done looks like</summary><p>On Canva&rsquo;s Projects page, a folder with your company&rsquo;s name holding two designs: the starter, and your Sprint flyer under its new name. Neither name contains Untitled or Copy of, and each one tells you what the design is before you open it.</p></details>
+        <label class="did"><input type="checkbox" data-task="5"> Both designs have real names and live in my company folder</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-f">
+      <h3>F. The milestone: a new design in under a minute</h3>
+      <p>Everything so far was setting up. The milestone is the payoff: a new design that has your whole system in it before a minute has passed, and then a small piece of real work made only from what the system gives you.</p>
+      <div class="task">
+        <div class="th"><span class="k">Milestone</span> Start from your starter, against the clock</div>
+        <ol>
+          <li>Fold away every open Hint and What done looks like on this page, and do not scroll back up to Sections A to E.</li>
+          <li>Switch to the tab with your starter design. Start a timer, or note the time.</li>
+          <li>Make a copy of the starter, and in the copy give the design a real name for a notice your company might post this month. Stop the timer: the time covers those two things only.</li>
+          <li>Make sure the new design is in your company folder. Click File, then Move: the window says where it is saved now. If that is not your company folder, click the folder and then Move.</li>
+          <li>Add a page. Page titles appear once a design has two pages: title the first page <b>Style sheet</b> and the new one <b>Notice</b>.</li>
+          <li>Build the notice using only your style sheet: a headline, one block of body text two sentences long, and a button. Copy the three samples you need (Headline, Intro or Body, and Button) from the Style sheet page, paste them on the Notice page, and change their words.</li>
+          <li>Put each piece on your grid with typed positions, and give the page your paper colour.</li>
+          <li>Check your work against Session 1&rsquo;s five tells.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The quick route in step 3 is File, Make a copy, then File and the pencil. If the new tab is slow to open, that is Canva and not you: time yourself from the moment it appears. Pasted samples land where they sat on the Style sheet page, so each one needs a new X and Y: click one at a time, because several selected together have no X or Y to type into. Your colours are in the first two rows of any colour panel, since the palette strip is in this design. If you want a second headline or a line of soft ink, add a plain text box and use Copy style. For the paper colour, click an empty part of the page, then the round colour button on the toolbar, as in Session 4. The five tells from Session 1 are: everything centred by default, three or more typefaces, no margin, uneven gaps, and an accent on three or more things.</p></details>
+        <details><summary>What done looks like</summary><p>A third design in your company folder, with a name that says who, what and when. Its copy and its new name took under a minute, with your palette, type samples, button, wordmark and guides already inside. Its Notice page has a headline, two sentences of body text and a button on a paper background, lined up on your grid, and every colour and every typeface on it comes from the Style sheet page. When you can do that without looking anything up, you have hit the milestone.</p></details>
+        <label class="did"><input type="checkbox" data-task="6"> I hit the milestone: system in place in under a minute, and a notice built from it</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 2: PREDICT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 2</span><h2>Predict the Result</h2><button class="part-reset" id="reset-part-2">&#8635; reset part</button></div>
+    <p class="sub">Commit to an answer before you check it. Each drill says what shape of answer it wants. They ramp from what one tool does, through where things land, to choosing the right move for a job.</p>
+    <div class="note"><b>Positions are in inches.</b> Answer with the number or the word alone. Where a drill needs to show you something first, it is in the grey box under the question.</div>
+    <div id="drills"></div>
+  </section>
+
+  <!-- ============ PART 3: ARRANGE & FILL ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 3</span><h2>Arrange &amp; Fill</h2><button class="part-reset" id="reset-part-3">&#8635; reset part</button></div>
+    <p class="sub">The bridge between recognising and producing. First put a routine back in order, then fill the blanks in an instruction and in a worked position.</p>
+
+    <h3 style="font-size:16px;margin:0 0 12px;color:var(--ink-soft)">Reassemble the sequence (Parsons)</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:-4px 0 14px">Click a scrambled step to move it into your sequence on the right, and click it again to send it back.</p>
+    <div id="parsons"></div>
+
+    <h3 style="font-size:16px;margin:22px 0 12px;color:var(--ink-soft)">Fill the blanks</h3>
+    <div id="faded"></div>
+  </section>
+
+  <!-- ============ PART 4: WRITE IT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 4</span><h2>Write It Yourself</h2><button class="part-reset" id="reset-part-4">&#8635; reset part</button></div>
+    <p class="sub">No scaffolding now. Write your answer in the box, then reveal the reference to compare. The workbook cannot see your Canva or judge your wording, so the two buttons under each are honest self-tracking: click <b>Mine worked</b> once yours matches the reference in substance, or <b>Needs another pass</b> to keep going. Try each without scrolling back up to Part 1.</p>
+    <div id="writes"></div>
+  </section>
+
+  <!-- ============ PART 5: FLASHCARDS ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 5</span><h2>Rapid Recall</h2><button class="part-reset" id="reset-part-5">&#8635; reset part</button></div>
+    <p class="sub">The atoms you should be able to summon without thinking, all from this session. Say the answer out loud <i>before</i> you flip the card. "Review again" sends a card to the back of the pile so it keeps coming round until it is automatic.</p>
+    <div class="deck">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0">
+        <span class="side-lbl" id="fc-sidelbl">Prompt &middot; tap to flip</span>
+        <div class="fc-front" id="fc-text" aria-live="polite"></div>
+        <span class="hint" id="fc-hint">tap card to reveal the answer</span>
+      </div>
+      <div class="deck-controls" id="fc-controls" style="display:none">
+        <button class="btn bad sm" id="fc-review">Review again</button>
+        <button class="btn good sm" id="fc-got">Got it</button>
+      </div>
+      <div class="deck-meta">
+        <span>Mastered <b id="fc-mastered">0</b>/<span id="fc-total">12</span></span>
+        <span>In pile <b id="fc-pile">12</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 6: QUICK CHECK ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 6</span><h2>Quick Check</h2><button class="part-reset" id="reset-part-6">&#8635; reset part</button></div>
+    <p class="sub">A short final gate, 6 questions, with the answer options shuffled every time you load the page. If a wrong answer surprises you, use the review link that appears to jump straight back to the concept it came from. Two of the six are from earlier sessions, on purpose: meeting an idea again after a gap is what makes it stay. Their review links open that session in a new tab.</p>
+    <div id="quiz"></div>
+    <div class="finalmsg" id="final"></div>
+  </section>
+
+
+  <footer>
+    Session 05 of 10 &middot; Hit the milestone unassisted, then tick <b>S05</b> on your <a href="canva-hub.html" target="_blank" rel="noopener">Hub</a>.
+    <br><br>
+    <b>Your 15-minute review, tomorrow if you can:</b> with this page closed, make a copy of your starter and rebuild Session 2&rsquo;s one-pager in it, using only what is on your style sheet: copies of the samples, Copy style, and your five colours. If you want Canva&rsquo;s own account of the tool, search the free <a href="https://www.canva.com/help/" target="_blank" rel="noopener">Canva Help Center</a> for &ldquo;copy style&rdquo;. &middot; Next: <b>Session 6, Images, Icons and Cropping</b>, where photographs join the system you built today. Its card on the Hub gets an Open button once that session is published.
+  </footer>
+</div>
+
+<script>
+  var STORE = "canva-s05-workbook-v1";
+  /* Spaced review: two Part 6 questions come from Sessions 3 and 4. Their review links
+     use part.ext and open that session in a new tab; the rest scroll this page. */
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state.tasks) state.tasks = {};
+  if (!state.writes) state.writes = {};
+  if (!state.drills) state.drills = {};
+  if (!state.cards) state.cards = {};
+  if (!state.quiz) state.quiz = {};
+  /* What the learner typed, kept beside the verdicts (2026-10-17): a drill's answer and a
+     write-it's draft come back after a reload, and Export carries them with the rest. */
+  if (!state.drillText) state.drillText = {};
+  if (!state.writeText) state.writeText = {};
+  /* Part 3 persists too, so closing the tab mid-session never discards work.
+     Parsons stores {ok, order}, faded stores {ok, vals}. Neither feeds a counter
+     in the progress strip; that stays at five by deliberate design decision. */
+  if (!state.parsons) state.parsons = {};
+  if (!state.faded) state.faded = {};
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* caseFold is ON for this session: answers are numbers, single letters and short
+     words ("width", "paste", "Copy"), where a capital letter is never the lesson.
+     parenLabels is OFF: nothing this session prints wraps an answer in parentheses.
+     Decided before the drills were written (2026-12-10). norm() is the family's
+     2026-09-30 contract, unchanged. */
+  function norm(s, keepCase) {
+    s = String(s).trim().replace(/\s+/g, ' ');
+    if (!keepCase) s = s.toLowerCase();
+    s = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");   // curly quotes anywhere count as straight (2026-09-30)
+    if (s.length >= 2 && ((s[0] === '"' && s[s.length-1] === '"') || (s[0] === "'" && s[s.length-1] === "'"))) s = s.slice(1, -1);
+    var stripped = s.replace(/[.;:]+$/, '');
+    if (stripped.length) s = stripped;
+    return s;
+  }
+  /* Fill-in blanks. The family comparator, with the same addition the animation track
+     made: a per-blank `alt` list of other spellings of the SAME answer. A blank here is
+     a word in an instruction. This session uses no blank alts: each prompt asks for the
+     word exactly as Canva shows it, and check-grader.js treats "margin" for "margins"
+     as a near miss that must be rejected. alt never holds a different answer. */
+  function fadedOk(f, i, val) {
+    function q(s) {
+      s = String(s).trim().replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\s*([(){}\[\],])\s*/g, '$1');
+      if (!f.cs) s = s.toLowerCase();
+      var stripped = s.replace(/[.;:]+$/, '');
+      return stripped.length ? stripped : s;
+    }
+    var cands = [f.ans[i]].concat((f.alt && f.alt[i]) || []);
+    for (var k = 0; k < cands.length; k++) { if (q(val) === q(cands[k])) return true; }
+    return false;
+  }
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  /* The split class (whitespace, comma, period, semicolon, colon, quotes) is the skill
+     contract. Nothing this session prints wraps an answer in other punctuation. Because
+     the period is in the class, no set or seq drill here has a decimal answer. */
+  function toks(s) { return String(s).toLowerCase().trim().split(/[\s,.;:"'‘’“”]+/).filter(Boolean); }
+  /* `alt` holds additional accepted spellings of the SAME answer. It never accepts a
+     different answer. One shared comparator so alt reaches set and seq as well. */
+  function matchesOne(d, val, ans) {
+    if (d.type === 'set') { var a = toks(val).sort(), b = toks(ans).sort(); return a.length === b.length && a.every(function (x, k) { return x === b[k]; }); }
+    if (d.type === 'seq') { var p = toks(val), q = toks(ans); return p.length === q.length && p.every(function (x, k) { return x === q[k]; }); }
+    return norm(val, d.cs) === norm(ans, d.cs);
+  }
+
+  function gradeDrill(d, val) {
+    var cands = [d.ans].concat(d.alt || []);
+    for (var i = 0; i < cands.length; i++) { if (matchesOne(d, val, cands[i])) return true; }
+    return false;
+  }
+
+  var drillCorrect = {};
+  function refreshCounters() {
+    var t = 0; for (var k in state.tasks) if (state.tasks[k]) t++;
+    document.getElementById('c-tasks').textContent = t;
+    var d = 0; for (var j in drillCorrect) if (drillCorrect[j]) d++;
+    document.getElementById('c-drills').textContent = d;
+    var w = 0; for (var m in state.writes) if (state.writes[m]) w++;
+    document.getElementById('c-writes').textContent = w;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) {
+    var id = cb.getAttribute('data-task');
+    cb.checked = !!state.tasks[id];
+    cb.addEventListener('change', function () { state.tasks[id] = cb.checked; save(state); refreshCounters(); });
+  });
+
+  /* ---------- Part 2: predict drills ----------
+     Answer-type spread: 5 value, 2 count, 1 set, 1 seq. Every answer is a rule from Part 1
+     applied to a case Part 1 does not print, or arithmetic that
+     canva-sprint/_build/verify_s5.py recomputes. The set and seq drills have letter or
+     whole-number answers (the period is in the grader's split class). caseFold is ON. */
+  var DRILLS = [
+    { type: "count", lbl: "Copy style, used once",
+      scen: "You select a headline and click Copy style once.\nThen you click three plain text boxes, one after another.",
+      ask: "How many of the three take the headline's look? Answer with a number.",
+      ans: "1", alt: ["one", "1 of them", "one of them", "only one", "only 1", "the first", "just the first"],
+      why: "1. Copy style is used up by its first paste and switches itself off. The second and third clicks only select those boxes. To style all three you click Copy style three times, once before each." },
+
+    { type: "seq", lbl: "a copy, pasted on another page",
+      scen: "On page 2, a sample sits at   X 1 in,  Y 4 in\nYou copy it, click an empty part of page 5, and paste.",
+      ask: "What X and Y does the copy have on page 5? Give two numbers in order, separated by a comma.",
+      ans: "1, 4", alt: ["1 and 4", "1 4", "1 in, 4 in", "1in, 4in", "x 1, y 4", "x1, y4"],
+      why: "1, 4. A copy pasted on another page lands at the same X and Y it had on the page it came from. That is why samples pasted onto a page that already has something at that spot arrive on top of it." },
+
+    { type: "value", lbl: "what Copy style leaves alone",
+      scen: "A text box is 2 in wide and holds a web address at size 16.\nYou give it your headline's look with Copy style.",
+      ask: "The address now wraps onto three lines. Which one thing about the box did Copy style not change: its font, its size, its colour or its width? Answer with one word.",
+      ans: "width", alt: ["the width", "its width", "box width", "the box width"],
+      why: "Width. Copy style carries the font, the size and the colour, and leaves the words and the width of the box as they were. Words at 48 need far more room than words at 16, so in a box still 2 in wide they wrap. Widen the box in Position." },
+
+    { type: "value", lbl: "two ways to start a design",
+      scen: "A  A new blank design, with the style sheet page pasted into it\nB  A design made with File, Make a copy, from the starter",
+      ask: "Which one has your guides on its page without any more work? Answer A or B.",
+      ans: "B", alt: ["design B", "B the copy", "the copy", "make a copy"],
+      why: "B. Make a copy carries everything, the guides included. A paste carries the samples with their fonts and colours, and nothing else: design A has no grid until you add the guides again by hand." },
+
+    { type: "count", lbl: "five names in a Projects list",
+      scen: "Untitled design\nCopy of Copy of flyer\nAcme Moving, flyer, 2026-12\nfinal FINAL v2\nAcme Moving, price list, 2026-11",
+      ask: "How many of these five tell you who the design is for, what it is and when, without opening it? Answer with a number.",
+      ans: "2", alt: ["two", "2 of them", "two of them"],
+      why: "2: the two that begin Acme Moving. Each gives the company, the kind of design and the month, in the same order. The other three are what Canva or a hurry leaves behind, and none of them says who, what or when." },
+
+    { type: "value", lbl: "where a pasted block should start",
+      scen: "Palette strip starts at    Y 1 in\nIts squares are            1.5 in tall\nGap wanted below it        0.5 in (medium)",
+      ask: "What Y do you type for the block of samples? Answer with a number.",
+      ans: "3", alt: ["3 in", "3in", "3 inches", "y 3", "3.0"],
+      why: "3. The strip ends where it starts plus its height: 1 plus 1.5 is 2.5. One medium gap of 0.5 below that is 3. Group the pasted block, type 3 into Y, and ungroup." },
+
+    { type: "set", lbl: "candidates for a style sheet",
+      scen: "A  your five palette colours\nB  a photo used on one flyer\nC  one sample of each level of type\nD  your button\nE  the wording of this month's offer",
+      ask: "Which of these belong on a style sheet? Give their letters, separated by commas. Order does not matter.",
+      ans: "A, C, D", alt: ["A C D", "A, C and D", "A C and D", "ACD"],
+      why: "A, C and D. A style sheet holds the decisions every design reuses: the colours, the type levels, the button, and your wordmark. A photo and this month's wording belong to one design. They are content, and content changes every time." },
+
+    { type: "value", lbl: "one group inside another",
+      scen: "You paste five things and group them to move them.\nTwo of the five are blurbs, and each blurb is itself a group of two text boxes.\nYou click Ungroup once.",
+      ask: "How many separate things can you click now? Answer with a number.",
+      ans: "7", alt: ["seven", "7 things", "seven things"],
+      why: "7. Ungroup lets go of every group in the selection, the blurbs' own groups included. Three single things stay three, and each of the two blurbs becomes its name and its sentence, which is four more. Three and four is seven." },
+
+    { type: "value", lbl: "the right tool for the job",
+      scen: "A new page needs a button exactly like the one on your style sheet:\nthe same size, the same colour, the same words.",
+      ask: "Which is the better tool: Copy style, or copy and paste? Answer style or paste.",
+      ans: "paste", alt: ["copy and paste", "copy paste", "paste it", "copy and paste it", "pasting"],
+      why: "Paste. Copy style suits text: on a shape it carries the fill colour and leaves the size alone, so you would still have to draw and size a button first. Copying the button itself with Ctrl+C and Ctrl+V brings its size, colour and words together." }
+  ];
+  function buildDrills() {
+    var wrap = document.getElementById('drills');
+    document.getElementById('c-drills-total').textContent = DRILLS.length;
+    DRILLS.forEach(function (d, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      var scenHtml = d.scen
+        ? '<div class="scen"><span class="sch">' + esc(d.lbl || 'read this first') + '</span><pre><code>' + esc(d.scen) + '</code></pre></div>'
+        : '';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">D' + (i+1) + '</span><span class="cd">predict</span></div>' +
+        '<div class="prompt">' + esc(d.ask) + '</div>' +
+        scenHtml +
+        (d.code ? '<pre><code>' + esc(d.code) + '</code></pre>' : '') +
+        '<div class="ans-row"><input class="pred" type="text" placeholder="Your answer" />' +
+        '<button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct answer</span><code>' + esc(d.ans) + '</code></p>' +
+        '<p><span class="lbl">Why</span>' + esc(d.why) + '</p></div>';
+      var input = el.querySelector('.pred'), btn = el.querySelector('.btn'), rev = el.querySelector('.reveal');
+      function markDone(ok) {
+        input.disabled = true; btn.disabled = true;
+        if (ok) drillCorrect[i] = true;
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Not a match';
+      }
+      function check() {
+        if (el.dataset.done) return;
+        if (!input.value.trim()) return;
+        el.dataset.done = '1';
+        var ok = gradeDrill(d, input.value);
+        state.drills[i] = ok; state.drillText[i] = input.value; save(state);
+        markDone(ok); refreshCounters();
+      }
+      btn.disabled = true;
+      input.addEventListener('input', function () { if (!el.dataset.done) btn.disabled = !input.value.trim(); });
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+      if (i in state.drills) { el.dataset.done = '1'; input.value = state.drillText[i] || ''; markDone(state.drills[i]); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3a: Parsons ----------
+     ONE item: starting a new design from the starter (Sections D and E). Dependencies: the
+     copy can only be made from the open starter; the pencil is used in the copy's tab;
+     the name is typed after the pencil; the prompt puts filing last. */
+  var PARSONS = [
+    { prompt: "You need a new design with your whole system in it. Put these steps in order, naming the design before you file it.",
+      lines: ["Open your starter design.",
+              "Click File, then Make a copy.",
+              "In the new tab, click File, then the pencil beside the name.",
+              "Type the new name and press Enter.",
+              "Click File, then Move, and choose your company folder."] }
+  ];
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildParsons() {
+    var wrap = document.getElementById('parsons');
+    PARSONS.forEach(function (p, pi) {
+      var order = shuffle(p.lines);
+      if (order.join('\n') === p.lines.join('\n')) order.reverse();
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">P' + (pi+1) + '</span><span class="cd">arrange</span></div>' +
+        '<div class="prompt">' + esc(p.prompt) + '</div>' +
+        '<div class="parsons"><div class="pcol bank"><span class="pcl">Scrambled steps</span></div>' +
+        '<div class="pcol sol"><span class="pcl">Your sequence (click to add / remove)</span></div></div>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Check order</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct order</span></p><pre><code>' + esc(p.lines.join('\n')) + '</code></pre></div>';
+      var bank = el.querySelector('.bank'), sol = el.querySelector('.sol');
+      var rev = el.querySelector('.reveal'), btn = el.querySelector('.btn.primary');
+      var checked = false; btn.disabled = true;
+      function insertIntoBank(b) {
+        var pos = +b.getAttribute('data-pos');
+        var sibs = bank.querySelectorAll('.pline'), ref = null;
+        for (var i = 0; i < sibs.length; i++) {
+          if (+sibs[i].getAttribute('data-pos') > pos) { ref = sibs[i]; break; }
+        }
+        if (ref) bank.insertBefore(b, ref); else bank.appendChild(b);
+      }
+      function mkLine(text, idx) {
+        var b = document.createElement('button'); b.className = 'pline'; b.textContent = text;
+        b.setAttribute('data-pos', idx);
+        b.addEventListener('click', function () {
+          if (checked) return;
+          if (b.parentNode === bank) sol.appendChild(b); else insertIntoBank(b);
+          btn.disabled = !sol.querySelector('.pline');
+        });
+        bank.appendChild(b);
+      }
+      order.forEach(function (t, idx) { mkLine(t, idx); });
+      /* One path for a live check and for a restore from localStorage, the same
+         shape as the drills' markDone, so the two can never drift apart. */
+      function markParsonsDone(ok) {
+        checked = true; btn.disabled = true;
+        Array.prototype.forEach.call(el.querySelectorAll('.pline'), function (n) { n.style.cursor = 'default'; });
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct order' : '✗ Not yet, compare below';
+      }
+      btn.addEventListener('click', function () {
+        var current = Array.prototype.map.call(sol.querySelectorAll('.pline'), function (n) { return n.textContent; });
+        var ok = current.join('\n') === p.lines.join('\n');
+        state.parsons[pi] = { ok: ok, order: current }; save(state);
+        markParsonsDone(ok);
+      });
+      /* Restore the arrangement the learner left, then replay the checked state.
+         The bank is reshuffled on every load, so this moves lines by their text
+         rather than by position. */
+      var savedP = state.parsons[pi];
+      if (savedP && savedP.order) {
+        savedP.order.forEach(function (text) {
+          var avail = bank.querySelectorAll('.pline');
+          for (var i = 0; i < avail.length; i++) {
+            if (avail[i].textContent === text) { sol.appendChild(avail[i]); break; }
+          }
+        });
+        markParsonsDone(!!savedP.ok);
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3b: faded ----------
+     Blanks are words in an instruction or numbers in a worked position. No alts. */
+  var FADED = [
+    { prompt: "Fill each blank with one word, or one letter.",
+      code: "To give text the look of a sample, select the sample, click Copy %%, then click the text. Things pasted on another page land at the same X and %%. To move several things with one typed number, click %% first.",
+      ans: ["style", "Y", "Group"], alt: [[], [], []] },
+    { prompt: "Fill each blank with a number.",
+      code: "On another page, a palette strip starts at Y 1 and its squares are 1.4 tall, so it ends at Y %%. One medium gap of 0.5 below that is Y %%. A block of samples 6.5 tall placed there ends at Y %%.",
+      ans: ["2.4", "2.9", "9.4"], alt: [[], [], []] }
+  ];
+  function buildFaded() {
+    var wrap = document.getElementById('faded');
+    FADED.forEach(function (f, fi) {
+      var el = document.createElement('div'); el.className = 'card faded';
+      var segs = f.code.split('%%');
+      var html = '<div class="ch"><span class="cn">F' + (fi+1) + '</span><span class="cd">fill</span></div>' +
+        '<div class="prompt">' + esc(f.prompt) + '</div><p class="fill">';
+      segs.forEach(function (s, i) {
+        html += esc(s);
+        if (i < segs.length - 1) html += '<input class="blank" data-bi="' + i + '" spellcheck="false" />';
+      });
+      html += '</p><div style="margin-top:2px"><button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div><p><span class="lbl">Answers</span><code>' +
+        esc(f.ans.join('   ·   ')) + '</code></p></div>';
+      el.innerHTML = html;
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var blanks = el.querySelectorAll('.blank');
+      btn.disabled = true;
+      Array.prototype.forEach.call(blanks, function (bl) { bl.addEventListener('input', function () { btn.disabled = Array.prototype.some.call(blanks, function (b2) { return !b2.value.trim(); }); }); });
+      /* Grades whatever is currently in the blanks, so a live check and a restore
+         from localStorage run the identical path. */
+      function markFadedDone() {
+        btn.disabled = true;
+        var allOk = true;
+        Array.prototype.forEach.call(blanks, function (b, i) {
+          b.disabled = true;
+          var ok = fadedOk(f, i, b.value);
+          b.classList.add(ok ? 'ok' : 'no');
+          if (!ok) allOk = false;
+        });
+        rev.classList.add('show', allOk ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = allOk ? '✓ All blanks correct' : '✗ Check the highlighted blanks';
+        return allOk;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var vals = Array.prototype.map.call(blanks, function (b) { return b.value; });
+        state.faded[fi] = { ok: markFadedDone(), vals: vals }; save(state);
+      });
+      /* Restore what the learner typed into each blank, then re-grade it. */
+      var savedF = state.faded[fi];
+      if (savedF && savedF.vals) {
+        Array.prototype.forEach.call(blanks, function (b, i) { b.value = savedF.vals[i] || ''; });
+        markFadedDone();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 4: write-it ---------- */
+  var WRITES = [
+    { task: "A colleague says a style sheet is a waste of a page, because they can remember their own colours and sizes. Answer them in three or four sentences, using this session's words.",
+      sol: "Memory drifts: answer the same questions afresh each time and two designs from the same company stop looking related. A style sheet is the system written down as working examples, so the palette, each level of type, the button and the wordmark are copied, not remembered. With Copy style a sample's look moves onto new text in two clicks, which is quicker than choosing a font, a size and a colour again. And it works for someone who was never told the rules, including you in six months.\n\nYours can be worded differently. What matters is: decisions made once, held as real examples, and reused by copying." },
+    { task: "From memory, write the steps for starting a new design that already has your whole system in it, from the moment your starter is open to the moment the new design is filed.",
+      sol: "1. In the starter, click File, then Make a copy. The copy opens in a new tab, with a name that begins Copy of.\n2. In the copy, click File, then the pencil beside the name. Press Ctrl+A, type the new name and press Enter.\n3. Click File, then Move. Click your company folder, then Move.\n4. Add a page and build on it, copying samples from the Style sheet page or using Copy style.\n\nThe copy has the pages and the guides. A paste into a blank design would bring no guides. The starter itself is never worked in." },
+    { task: "Your Projects list contains: Untitled design, Copy of Untitled design, flyer final, flyer final 2. Say what is wrong with these names, give the pattern you would use instead with one example, and say why you would not rely on search to make up for bad names.",
+      sol: "None of them says who the design is for, what it is or when it was made, so each has to be opened to find out, and final and 2 do not say which is current. A good name answers who, what and when, in that order, the same way every time: for example Acme Moving, flyer, 2026-12. Then one folder per company keeps its designs together.\n\nSearch is a help, not the plan. When this was tested, Canva's search did not find a design that had been renamed a few minutes earlier. A folder shows everything in it.\n\nYours can be worded differently. What matters is: who, what, when; a consistent order; a folder; and search as a help, not the plan." }
+  ];
+  function buildWrites() {
+    var wrap = document.getElementById('writes');
+    document.getElementById('c-writes-total').textContent = WRITES.length;
+    WRITES.forEach(function (w, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">W' + (i+1) + '</span><span class="cd">produce</span></div>' +
+        '<div class="prompt">' + esc(w.task) + '</div>' +
+        '<textarea class="code" placeholder="write your answer here, then reveal the reference and compare"></textarea>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Reveal reference solution</button></div>' +
+        '<div class="reveal"><span class="lbl">Reference answer</span>' +
+        '<pre><code>' + esc(w.sol) + '</code></pre>' +
+        '<div class="selfgrade"><span class="sg-q">After comparing yours with the reference:</span>' +
+        '<button class="btn good sm">Mine worked</button>' +
+        '<button class="btn bad sm">Needs another pass</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = state.writeText[i] || '';
+      ta.addEventListener('input', function () { state.writeText[i] = ta.value; save(state); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault();
+          var s = ta.selectionStart, en = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+        }
+      });
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var grades = el.querySelectorAll('.selfgrade .btn');
+      btn.disabled = true;
+      ta.addEventListener('input', function () { if (!rev.classList.contains('show')) btn.disabled = !ta.value.trim(); });
+      function renderMark() {
+        var done = !!state.writes[i];
+        el.classList.toggle('done', done);
+        grades[0].textContent = done ? '✓ Marked done (tap to undo)' : 'Mine worked';
+        grades[0].classList.toggle('on', done);
+      }
+      btn.addEventListener('click', function () { rev.classList.add('show'); btn.disabled = true; });
+      grades[0].addEventListener('click', function () {
+        state.writes[i] = !state.writes[i]; save(state); renderMark(); refreshCounters();
+      });
+      grades[1].addEventListener('click', function () {
+        if (state.writes[i]) { state.writes[i] = false; save(state); renderMark(); refreshCounters(); }
+        ta.focus();
+      });
+      if (state.writes[i]) { rev.classList.add('show'); btn.disabled = true; }
+      else if (ta.value.trim()) btn.disabled = false;
+      renderMark();
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 5: flashcards ----------
+     Twelve cards, each an atom taught in Part 1 of THIS session. */
+  var CARDS = [
+    { f: "A system", b: "your set of design answers, made once and reused, so that designs from one company stay related" },
+    { f: "A style sheet", b: "one page that shows every decision as a working example: palette, type levels, button, wordmark" },
+    { f: "What each sample on a style sheet should say", b: "its role and its size, such as Headline 48" },
+    { f: "A wordmark", b: "the company name as a fixed piece of lettering, always in the same typeface. The simplest logo" },
+    { f: "Selecting several things at once", b: "click the first, then Shift + click the others. Ctrl+A selects everything on the page, when you are not typing in a text box" },
+    { f: "Where a copy lands when pasted on another page", b: "at the same X and Y it had on the page it came from" },
+    { f: "Moving several things with one typed number", b: "Group, type the number in Position, then Ungroup" },
+    { f: "Copy style", b: "the paint roller at the end of the toolbar: click it on the thing with the look, then click the thing that should get it" },
+    { f: "What Copy style carries, and what it leaves", b: "carries font, size and colour. Leaves the words, and the width of the box if it already had one" },
+    { f: "How many pastes one Copy style gives", b: "one. Click Copy style again for each further thing" },
+    { f: "A starter design", b: "a design holding only your style sheet and guides. Never worked in: you Make a copy and work in that" },
+    { f: "A good design name", b: "who, what, when, in the same order every time: Acme Moving, flyer, 2026-12" }
+  ];
+  var pile, mastered, showingBack;
+  var fcCard = document.getElementById('flashcard'), fcText = document.getElementById('fc-text');
+  var fcSide = document.getElementById('fc-sidelbl'), fcHint = document.getElementById('fc-hint');
+  var fcControls = document.getElementById('fc-controls');
+  function initDeck() {
+    pile = CARDS.map(function (c, i) { return i; }).filter(function (i) { return !state.cards[i]; });
+    mastered = 0; for (var mk in state.cards) if (state.cards[mk]) mastered++;
+    showingBack = false;
+    document.getElementById('fc-total').textContent = CARDS.length;
+    document.getElementById('c-cards-total').textContent = CARDS.length;
+    document.getElementById('c-cards').textContent = mastered;
+    document.getElementById('fc-mastered').textContent = mastered;
+    renderCard();
+  }
+  function resetCards() { state.cards = {}; save(state); initDeck(); }
+  function renderCard() {
+    document.getElementById('fc-pile').textContent = pile.length;
+    document.getElementById('fc-mastered').textContent = mastered;
+    document.getElementById('c-cards').textContent = mastered;
+    if (pile.length === 0) {
+      fcCard.style.cursor = 'default'; fcSide.textContent = 'Deck clear';
+      fcText.innerHTML = '<span class="deck-done">All ' + CARDS.length + ' cards mastered. Use the reset button up top to run them again.</span>';
+      fcHint.textContent = ''; fcControls.style.display = 'none'; return;
+    }
+    var c = CARDS[pile[0]]; showingBack = false;
+    fcCard.style.cursor = 'pointer'; fcSide.textContent = 'Prompt · tap to flip';
+    fcText.textContent = c.f; fcHint.textContent = 'tap card to reveal the answer'; fcControls.style.display = 'none';
+  }
+  function flip() {
+    if (pile.length === 0 || showingBack) return;
+    var c = CARDS[pile[0]]; showingBack = true;
+    fcSide.textContent = 'Answer';
+    fcText.innerHTML = '<span class="fc-back">' + esc(c.b) + '</span>';
+    fcHint.textContent = 'Did you recall it?'; fcControls.style.display = 'flex';
+    if (document.activeElement === fcCard) document.getElementById('fc-got').focus();
+  }
+  fcCard.addEventListener('click', flip);
+  /* The card is a div, so Enter and Space flip it the way a click does (2026-10-17). */
+  fcCard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+  /* renderCard() hides the buttons, so a choice made from them hands focus back to the card. */
+  function backToCard(fn) { return function () { var kb = fcControls.contains(document.activeElement); fn(); if (kb) fcCard.focus(); }; }
+  document.getElementById('fc-got').addEventListener('click', backToCard(function () { if (pile.length) { state.cards[pile[0]] = true; save(state); } pile.shift(); mastered++; renderCard(); }));
+  document.getElementById('fc-review').addEventListener('click', backToCard(function () { var f = pile.shift(); pile.push(f); renderCard(); }));
+
+  /* ---------- Part 6: quiz ----------
+     Four questions on this session, one on Session 4 and one on Session 3 (spaced
+     review; their links use part.ext). The correct option's length rank varies
+     (check-quiz.py). Recheck after any edit. */
+  var QUIZ = [
+    { q: "What is a style sheet for?",
+      o: ["Printing, as the cover page of a finished flyer",
+          "Holding every design decision as a working example, so the next design copies them and does not have to make them again",
+          "Storing photos",
+          "Listing the Canva features you have not tried yet"],
+      c: 1,
+      e: "A style sheet is the system written down: palette, type levels, button and wordmark as real samples that can be copied. It is a working page, not a cover, and photos and feature lists are not decisions a design reuses.",
+      part: { id: "concept-a", label: "A. A system decides once" } },
+
+    { q: "You click Copy style on a sample, then click one text box, then a second text box. What has happened?",
+      o: ["Both boxes took the style",
+          "Neither did: Copy style only works on shapes, and text has to be styled with the font list and the size box",
+          "The first took the style and the second was only selected",
+          "The second took it"],
+      c: 2,
+      e: "Copy style is used up by its first paste and switches itself off, so the second click only selects. It does work on text: that is its main use. To style a second box, click Copy style again first.",
+      part: { id: "concept-c", label: "C. Copy style: a look in two clicks" } },
+
+    { q: "You paste your style sheet into a new blank design. What is missing?",
+      o: ["Colour",
+          "The guides",
+          "The fonts, which all fall back to Canva Sans at size 12 and have to be chosen again one by one",
+          "The button and its words"],
+      c: 1,
+      e: "A paste carries the samples with their fonts and colours, the button included, but guides belong to a design and do not travel with a paste. That is why a starter is copied with File, Make a copy, which carries the guides too.",
+      part: { id: "concept-d", label: "D. A starter design" } },
+
+    { q: "Which is the best name for a design?",
+      o: ["flyer final",
+          "Copy of Untitled design, with the date it was made added at the very end so that the list can be sorted",
+          "Acme new flyer, the latest one for the team",
+          "Acme Moving, flyer, 2026-12"],
+      c: 3,
+      e: "A name should say who, what and when without the design being opened, in the same order each time. Each of the others leaves out when it was made, and final, new and latest say nothing about which one is current.",
+      part: { id: "concept-e", label: "E. Names and folders" } },
+
+    { q: "From Session 4: what contrast ratio does ordinary text need against its background?",
+      o: ["At least 3",
+          "At least 4.5",
+          "Exactly 21, which is the ratio of black on white and the only one that is certain to be readable",
+          "Any"],
+      c: 1,
+      e: "Ordinary text needs at least 4.5. The lower mark of 3 is for large text only: 18 points and up, or bold at 14 and up. 21 is the top of the scale, not a requirement, and no colour is exempt from being measured.",
+      part: { ext: "canva-session-04.html#concept-d", label: "Session 4, D. Contrast, checked and not guessed" } },
+
+    { q: "From Session 3: what makes two typefaces work as a pair?",
+      o: ["They look nearly the same, so that a reader cannot tell where one stops and the other starts",
+          "They are both free",
+          "Contrast",
+          "They share a name"],
+      c: 2,
+      e: "A pair works by contrast, most dependably a serif with a sans serif. Two typefaces that look nearly alike read as a mistake, exactly as two sizes that are nearly alike do. Price and name have nothing to do with it.",
+      part: { ext: "canva-session-03.html#concept-d", label: "Session 3, D. Pairing two typefaces" } }
+  ];
+  function buildQuiz() {
+    var wrap = document.getElementById('quiz'); var answered = 0, quizCorrect = 0;
+    document.getElementById('c-quiz').textContent = '0';
+    document.getElementById('c-quiz-total').textContent = QUIZ.length;
+    QUIZ.forEach(function (item, qi) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">Q' + (qi+1) + '</span><span class="cd">check</span></div>' +
+        '<div class="prompt">' + esc(item.q) + '</div><div class="opts"></div>' +
+        '<div class="reveal"><div class="verdict"></div><p class="ex"></p><p class="backlink"></p></div>';
+      var opts = el.querySelector('.opts'), rev = el.querySelector('.reveal');
+      var choices = shuffle(item.o.map(function (text, i) { return { text: text, correct: i === item.c }; }));
+      var correctIdx = 0;
+      choices.forEach(function (c, i) { if (c.correct) correctIdx = i; });
+      choices.forEach(function (choice, oi) {
+        var b = document.createElement('button'); b.className = 'opt';
+        b.innerHTML = '<span class="key">' + LETTERS[oi] + '</span><span>' + esc(choice.text) + '</span>';
+        b.addEventListener('click', function () {
+          if (el.dataset.done) return; el.dataset.done = '1'; answered++;
+          var ok = choice.correct; if (ok) quizCorrect++;
+          state.quiz[qi] = ok; (state.quizPick = state.quizPick || {})[qi] = choice.text; save(state);
+          document.getElementById('c-quiz').textContent = quizCorrect;
+          Array.prototype.forEach.call(opts.children, function (bb, i) {
+            bb.disabled = true;
+            if (i === correctIdx) bb.classList.add('correct');
+            else if (i === oi) bb.classList.add('wrong');
+            else bb.classList.add('dim');
+          });
+          rev.classList.add('show', ok ? 'right' : 'wrong');
+          rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Answer: ' + LETTERS[correctIdx];
+          rev.querySelector('.ex').textContent = item.e;
+          if (item.part) {
+            var bl = rev.querySelector('.backlink');
+            /* Styling lives in the .pt rule, not here: an inline font-family cannot be
+               found by reading the stylesheet. */
+            if (item.part.ext) {
+              /* A spaced-review question: the concept lives in an earlier session,
+                 so this leaves the page instead of scrolling it. */
+              bl.innerHTML = '<a class="pt" href="' + item.part.ext + '" target="_blank" rel="noopener">↗ Review: ' + esc(item.part.label) + '</a>';
+            } else {
+              bl.innerHTML = '<a class="pt" href="#' + item.part.id + '">↑ Review: ' + esc(item.part.label) + '</a>';
+              bl.querySelector('a').addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(item.part.id);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }
+          if (answered === QUIZ.length) {
+            var f = document.getElementById('final');
+            f.textContent = quizCorrect >= 5
+              ? 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Solid. Do the 15-minute review with this page closed, then tick S05 on your Hub.'
+              : 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Use the review links above to revisit each miss, then reset this part and retry before moving on.';
+          }
+        });
+        opts.appendChild(b);
+      });
+      if (qi in state.quiz) {
+        /* Replay the option the learner actually picked (2026-12-10). The pick is saved as
+           text because the options are shuffled on every load. No saved pick, or one that
+           no longer fits the saved verdict, falls back to the first option that does. */
+        var pick = (state.quizPick || {})[qi], pickIdx = -1;
+        choices.forEach(function (c, i) { if (c.text === pick) pickIdx = i; });
+        if (pickIdx < 0 || choices[pickIdx].correct !== !!state.quiz[qi]) pickIdx = state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0);
+        opts.children[pickIdx].click();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- per-part + whole-session reset ---------- */
+  function resetTasks() {
+    state.tasks = {}; save(state);
+    Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) { cb.checked = false; });
+    refreshCounters();
+  }
+  function resetDrills() {
+    document.getElementById('drills').innerHTML = ''; drillCorrect = {}; state.drills = {}; state.drillText = {}; save(state); buildDrills(); refreshCounters();
+  }
+  function resetArrange() {
+    state.parsons = {}; state.faded = {}; save(state);
+    document.getElementById('parsons').innerHTML = ''; document.getElementById('faded').innerHTML = '';
+    buildParsons(); buildFaded();
+  }
+  function resetWrites() {
+    state.writes = {}; state.writeText = {}; save(state);
+    document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
+  }
+  function resetQuiz() {
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; state.quizPick = {}; save(state); buildQuiz();
+  }
+
+  document.getElementById('reset-part-1').addEventListener('click', resetTasks);
+  document.getElementById('reset-part-2').addEventListener('click', resetDrills);
+  document.getElementById('reset-part-3').addEventListener('click', resetArrange);
+  document.getElementById('reset-part-4').addEventListener('click', resetWrites);
+  document.getElementById('reset-part-5').addEventListener('click', resetCards);
+  document.getElementById('reset-part-6').addEventListener('click', resetQuiz);
+
+  document.getElementById('reset-all').addEventListener('click', function () {
+    resetTasks(); resetDrills(); resetArrange(); resetWrites(); resetQuiz(); resetCards();
+  });
+
+  /* initial build */
+  buildDrills(); buildParsons(); buildFaded(); buildWrites(); buildQuiz(); initDeck();
+  refreshCounters();
+
+  /* ---- Export / import ALL progress (shared across the Hub and every session on this origin) ---- */
+  (function () {
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById('save-hint');
+    var xb = document.getElementById('export-btn'), ib = document.getElementById('import-btn'), sFile = document.getElementById('import-file');
+    if (xb) xb.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'learning-hub-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (sHint) sHint.textContent = 'Downloaded learning-hub-progress.json';
+    });
+    if (ib) ib.addEventListener('click', function () { sFile.click(); });
+    if (sFile) sFile.addEventListener('change', function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); } catch (e) { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        if (!data || typeof data !== 'object') { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        if (sHint) sHint.textContent = 'Imported ' + n + ' section(s). Reloading...';
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
