@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animation Sprint &middot; Session 9: Full Short Workflow</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127916;</text></svg>">
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+<style>
+  /* Palette: playhead vermilion accent, light-table amber milestones (--gold), and a
+     teal --echo for the onion-skin colour, which paints diagram dots and never text.
+     Same values as anim-hub.html, plus the feedback pairs a session needs. --bad is a
+     cool crimson on purpose, so a wrong answer never looks like the warm accent. Every
+     text token clears WCAG AA 4.5:1 on every surface it is painted on, in both modes
+     (rule 28). Declared four times: change all four together. */
+  :root {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+      --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+      --accent-soft: #2E1811; --on-accent: #1F0C05;
+      --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+      --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F4EFEA; --surface: #FCF9F6; --surface-2: #F1EBE5; --ink: #1E1815;
+    --ink-soft: #54483F; --ink-faint: #6B5E55; --border: #E6DDD4; --accent: #B5361A;
+    --accent-soft: #F9E8E1; --on-accent: #FFFFFF;
+    --gold: #86590A; --gold-bright: #B4801A; --gold-soft: #F9EED8;
+    --good: #1A7149; --good-soft: #E2F0E8; --bad: #A8174A; --bad-soft: #FAE6EC; --echo: #0A746B;
+    --shadow: 0 1px 2px rgba(40,26,20,.04), 0 6px 20px rgba(40,26,20,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #14100E; --surface: #1D1816; --surface-2: #262020; --ink: #F1ECE8;
+    --ink-soft: #B9ADA6; --ink-faint: #A09289; --border: #302826; --accent: #FF7A54;
+    --accent-soft: #2E1811; --on-accent: #1F0C05;
+    --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2B2113;
+    --good: #3FBE82; --good-soft: #12261D; --bad: #FF8FAE; --bad-soft: #2E121B; --echo: #2FB6A8;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Session NN // Level N", so this has to
+     reach everything rather than just code blocks. Both properties are INHERITED, so
+     declaring them on body covers every element, including any that take var(--mono)
+     from an inline style attribute, which no selector list can ever reach. The form
+     controls are named explicitly because browsers do not inherit font properties
+     into them. This replaced a hand-maintained selector list on 2026-09-10, after
+     that list was found stale on four tracks at once: an enumeration that has to be
+     extended by hand every time a selector takes var(--mono) will always drift. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px 90px; }
+
+  header.hero { padding: 30px 0 24px; border-bottom: 1px solid var(--border); }
+  .topnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .crumb { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hublink { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .hublink:hover { color: var(--accent); border-color: var(--accent); }
+  h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.08; margin: 6px 0 12px; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+  .goal { font-size: 17px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+  .milestone { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); background: var(--gold-soft); border-radius: 9px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent); font-weight: 600; }
+  .milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .howto { margin-top: 22px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .howto .ic { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 16px; flex: none; }
+  .howto p { margin: 0; font-size: 14px; color: var(--ink); }
+  .howto p + p { margin-top: 9px; }
+  .howto b { color: var(--accent); }
+
+  .prog { margin-top: 18px; display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .prog .p { text-align: center; }
+  .prog .p .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prog .p .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-top: 2px; }
+  .prog .reset { background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+  .prog .reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .save-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-hint { font-size: 12px; color: var(--ink-faint); }
+
+  .sec { margin-top: 46px; }
+  .sec > .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .sec > .sh .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 4px 9px; border-radius: 7px; letter-spacing: .04em; }
+  .sec > .sh h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .sec > .sh .part-reset { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; letter-spacing: .03em; flex: none; }
+  .sec > .sh .part-reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .sec > .sub { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; max-width: 70ch; }
+
+  .block { margin-bottom: 26px; }
+  .block h3 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .block p { margin: 0 0 12px; color: var(--ink-soft); }
+  .block p b, .block li b { color: var(--ink); }
+  ul.pts { margin: 0 0 12px; padding-left: 20px; }
+  ul.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--ink); overflow-wrap: anywhere; }
+
+  pre { margin: 0 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; display: block; }
+  /* Rule 28, semantic half: --ink-faint is for text that is MEANT to recede.
+     .cm carries every explanatory annotation inside a transcript ("three are open",
+     "one line, wrapped here"), which the learner has to read, so it takes a
+     prose-weight token. */
+  .cm { color: var(--ink-soft); }
+  /* an emphasised line inside a transcript-style box (family class, unused here) */
+  .cmd { color: var(--accent); font-weight: 700; }
+  .filebox { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+  .filebox .fbh { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .filebox pre { margin: 0; border: none; border-radius: 0; }
+
+  /* per-platform instruction rows (Windows / macOS / Linux), so a learner on any system can follow (rule 27) */
+  .shells { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .srow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 13px; align-items: baseline; }
+  .srow + .srow { border-top: 1px dashed var(--border); }
+  .srow .sl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .srow code { background: none; padding: 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 620px) { .srow { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* a small table: cmdlets, path shortcuts, SYNTAX marks, Bash equivalents */
+  .fam { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .frow { display: grid; grid-template-columns: 62px 200px 1fr; gap: 12px; padding: 9px 13px; align-items: baseline; }
+  .frow + .frow { border-top: 1px dashed var(--border); }
+  .frow .fc { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--gold); }
+  .frow .fn { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .frow .fd { font-size: 13px; color: var(--ink-soft); }
+  .frow.lbl .fc, .frow.lbl .fn, .frow.lbl .fd { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; }
+  @media (max-width: 680px) { .frow { grid-template-columns: 62px 1fr; } .frow .fd { grid-column: 1 / -1; } }
+
+  /* a wider first column, for rows whose first cell is a name or a SYNTAX fragment
+     ([[-Path] <string[]>]) rather than a short word. Same tokens as .fam (rule 28). */
+  .fam.wide .frow { grid-template-columns: 190px 200px 1fr; }
+  .fam.wide .frow .fc { font-size: 12.5px; word-break: break-word; }
+  @media (max-width: 760px) { .fam.wide .frow { grid-template-columns: 1fr; gap: 3px; } }
+
+  .task { border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, var(--border)); background: var(--gold-soft); border-radius: 12px; padding: 16px 18px; margin: 4px 0 6px; }
+  .task .th { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+  .task .th .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--gold-bright) 22%, transparent); padding: 2px 7px; border-radius: 5px; }
+  .task p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+  .task ol, .task ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink); }
+  .task li { margin-bottom: 4px; }
+  .task details { margin-top: 8px; }
+  .task summary { cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--gold); user-select: none; }
+  .task details pre { margin-top: 10px; }
+  .task .did { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13.5px; cursor: pointer; color: var(--ink); font-weight: 600; user-select: none; }
+  .task .did input { width: 17px; height: 17px; accent-color: var(--good); cursor: pointer; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 15px; box-shadow: var(--shadow); }
+  .card .ch { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+  .card .cn { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .card .cd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-left: auto; }
+  .card .prompt { font-size: 15.5px; font-weight: 600; margin: 2px 0 12px; }
+
+  /* the grey "before you predict" box on a predict drill */
+  .scen { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; margin: 0 0 11px; font-size: 12.5px; color: var(--ink-soft); }
+  .scen .sch { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 6px; }
+  .scen pre { margin: 0; background: none; border: none; padding: 0; }
+  .scen pre code { font-size: 12.5px; line-height: 1.65; }
+
+  .ans-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  input.pred { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); }
+  input.pred:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.code { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); resize: vertical; tab-size: 4; }
+  textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.primary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.good.on { background: var(--good); color: var(--on-accent); }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+
+  .reveal { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+  .reveal.show { display: block; }
+  .reveal .verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .reveal.right .verdict { color: var(--good); }
+  .reveal.wrong .verdict { color: var(--bad); }
+  .reveal .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 4px; }
+  .reveal p { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+  .reveal .selfgrade { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  /* Rule 28: this reads "After comparing yours with the reference:" and tells the learner
+     WHEN to press the two self-grade buttons, so it is an instruction, not a label. */
+  .reveal .sg-q { font-size: 13px; color: var(--ink-soft); }
+
+  /* Parsons: two side-by-side columns, decided once for this whole track. Tiles are
+     short sentences and wrap, so they always fit. minmax(0, 1fr) rather than 1fr so a
+     track can never be pushed wider than the card. */
+  .parsons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+  .pcol { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px; min-height: 130px; min-width: 0; }
+  .pcol .pcl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-bottom: 8px; display: block; }
+  .pline { display: block; width: 100%; text-align: left; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; cursor: pointer; color: var(--ink); white-space: pre; overflow-x: auto; }
+  .pline:hover { border-color: var(--accent); }
+  .pcol.sol .pline { border-left: 3px solid var(--accent); }
+  @media (max-width: 560px) { .parsons { grid-template-columns: minmax(0, 1fr); } }
+
+  /* faded blanks (narrowed to 12ch for this track's one-word answers, below) */
+  .faded pre { position: relative; }
+  input.blank { font-family: var(--mono); font-size: 13px; width: 22ch; text-align: center; padding: 1px 4px; border: none; border-bottom: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); border-radius: 3px 3px 0 0; }
+  input.blank:focus { outline: none; background: var(--accent-soft); }
+  input.blank.ok { border-color: var(--good); background: var(--good-soft); }
+  input.blank.no { border-color: var(--bad); background: var(--bad-soft); }
+
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 11px 14px; font-family: var(--sans); font-size: 14.5px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .opt .key { font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none; }
+  .pt { font-family: var(--mono); font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--good-soft); border-color: var(--good); }
+  .opt.correct .key { color: var(--good); }
+  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt.wrong .key { color: var(--bad); }
+  .opt.dim { opacity: .5; }
+
+  .deck { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+  .flashcard { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; user-select: none; }
+  .flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .flashcard .side-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .flashcard .fc-front { font-size: 18px; font-weight: 600; color: var(--ink); max-width: 48ch; }
+  .flashcard .fc-back { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 10px 16px; border-radius: 9px; max-width: 52ch; }
+  /* Rule 28: "tap card to reveal the answer" / "Did you recall it?" are the deck's
+     interaction instructions, which the learner has to read at least once. */
+  .flashcard .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .deck-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .deck-meta { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+  .deck-meta b { color: var(--ink); }
+  .deck-done { font-size: 15px; color: var(--good); font-weight: 600; }
+
+  .finalmsg { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+  .note { font-size: 13px; color: var(--ink-soft); background: var(--surface-2); border-radius: 9px; padding: 10px 14px; margin-bottom: 16px; border: 1px dashed var(--border); }
+  .note b { color: var(--ink); }
+  /* A collapsible .note (inherited from the API track's engine, unused in S1 but kept
+     so the component stays in the track's shared CSS): its summary must read as
+     clickable. Its text stays --ink-soft / --ink, both prose-weight (rule 28). */
+  details.note summary { cursor: pointer; }
+  details.note p { margin: 10px 0; }
+  details.note pre { background: var(--surface); }
+  /* Rule 28, semantic half: the footer holds the 15-minute review assignment,
+     which is an instruction, not a receding label. Prose-weight token. */
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .prog { grid-template-columns: repeat(2, 1fr); }
+    .prog .reset { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  /* A .note box may carry a kicker line (family class). */
+  .note .nk { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .note pre { margin: 8px 0; background: var(--surface); }
+  /* family class, unused here */
+  .sel-hint { font-size: 13px; color: var(--ink-soft); }
+  /* ---- Animation track additions. This subject's tiles, blanks and reference answers
+     are sentences, not code, so they wrap and use the reading font. ---- */
+  .pline { white-space: normal; font-family: var(--sans); font-size: 13.5px; line-height: 1.45; }
+  .reveal pre code, .card > pre code { white-space: pre-wrap; }
+  .reveal pre code { font-family: var(--sans); font-size: 13.5px; }
+  p.fill { margin: 0 0 12px; line-height: 2.3; font-size: 14.5px; color: var(--ink); }
+  p.fill input.blank { width: 12ch; }
+  .task a, .note a, .block p a { color: var(--accent); }
+  /* Rule 28: a caption explains what a diagram shows, so it is prose-weight. */
+  .cap { font-size: 12.5px; color: var(--ink-soft); margin: -4px 0 12px; }
+  /* A sketch of the Dreams screen: Stage above, Timeline below. Not a screenshot. */
+  .screen { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; background: var(--surface); max-width: 520px; }
+  .scr-stage { position: relative; height: 110px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .scr-time { position: relative; height: 74px; padding: 30px 14px 0; }
+  .scr-lab { position: absolute; top: 8px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+  .scr-tc { position: absolute; bottom: 8px; left: 12px; font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .scr-dot { position: absolute; top: 44px; left: 46%; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); }
+  .scr-track { height: 26px; border: 1px dashed var(--border); border-radius: 6px; padding: 3px; }
+  .scr-bar { display: block; height: 100%; width: 100%; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-family: var(--mono); font-size: 10.5px; line-height: 18px; padding-left: 8px; overflow: hidden; white-space: nowrap; }
+  .scr-ph { position: absolute; top: 22px; bottom: 6px; left: 46%; width: 2px; background: var(--accent); }
+  /* One second of film, every sixth frame. */
+  .filmstrip { display: flex; border: 2px solid var(--ink-faint); border-radius: 6px; overflow: hidden; margin: 0 0 10px; background: var(--surface-2); }
+  .filmstrip .cell { flex: 1; min-width: 0; padding: 12px 4px 8px; border-right: 1px solid var(--border); font-family: var(--mono); font-size: 10.5px; color: var(--ink-soft); text-align: center; }
+  .filmstrip .cell:last-child { border-right: none; }
+  .filmstrip .fdot { display: block; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); margin-bottom: 8px; }
+  /* Spacing strips: where the dot is on five frames in a row. */
+  .spacing { position: relative; height: 66px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; margin: 0 0 10px; overflow: hidden; }
+  .spacing .lab { position: absolute; top: 7px; left: 12px; font-family: var(--mono); font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); }
+  .spacing b { position: absolute; bottom: 12px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); }
+  .spacing b.cool { background: var(--echo); }
+  /* Session 9 diagrams. A row of shots along a 12-second Timeline, and a sound track under it. */
+  .cut { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 10px; background: var(--surface); max-width: 560px; }
+  .cut .row { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px dashed var(--border); font-family: var(--mono); font-size: 11px; color: var(--ink-soft); }
+  .cut .row:last-child { border-bottom: none; }
+  .cut .nm { flex: 0 0 56px; color: var(--ink); }
+  .cut .lane { display: flex; gap: 2px; flex: 1; min-width: 0; height: 22px; }
+  .cut .lane i { display: block; min-width: 0; height: 100%; border-radius: 4px; background: var(--accent-soft); color: var(--ink); font-style: normal; font-size: 10.5px; line-height: 22px; text-align: center; overflow: hidden; white-space: nowrap; }
+  .cut .lane i.snd { background: var(--gold-soft); }
+  .cut .lane i.gap { background: transparent; }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<div class="wrap">
+  <header class="hero">
+    <div class="topnav">
+      <div class="crumb">Session 09 // Level 5 &middot; Bring It Together</div>
+      <!-- lh-theme:toggle:start -->
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      <script>
+        /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+        (function () {
+          var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+          if (!btn || !root) return;
+          var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+          function system() { return mq && mq.matches ? 'dark' : 'light'; }
+          function chosen() {
+            try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+          }
+          function choose(t) {
+            mem = t;
+            try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+          }
+          function render() {
+            var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+            if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+            btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+            btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+          }
+          btn.addEventListener('click', function () {
+            var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+            choose(next === system() ? null : next);
+            render();
+          });
+          if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+          if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+          render();
+        })();
+      </script>
+      <!-- lh-theme:toggle:end -->
+      <a class="hublink" href="anim-hub.html" target="_blank" rel="noopener">&#8617; Hub</a>
+    </div>
+    <h1>Full Short Workflow</h1>
+    <p class="goal">You have every skill a short film needs. What is left is the order to use them in. Animators do not start at the first frame and polish their way to the last. They plan the whole film small and fast, rough it all in, fix it while it is cheap to fix, and only then make it good. Today you take a film of your own from an idea to a rough cut: every shot in place, at its real length, with sound, start to finish.</p>
+    <span class="milestone"><span class="flag">Milestone</span> Cut a rough version of your whole short, start to finish.</span>
+
+    <div class="howto">
+      <span class="ic">24</span>
+      <div>
+        <p><b>Keep your iPad beside this page, with Procreate Dreams open, and a pencil and paper too.</b> This is a workbook, not a reading: you read a short idea here, then make it. The first half of today is on paper, on purpose. Everything you draw today is meant to be rough.</p>
+        <p><b>You need:</b> an iPad on iPadOS 16.3 or later and Procreate Dreams, a paid app from the App Store that you buy once, with no subscription. An Apple Pencil is what these steps assume, and a finger works too. For Section F you need one short sound file in the iPad&rsquo;s Files app; the section says how to get one. This session draws on all eight before it, and most on <a href="anim-session-08.html" target="_blank" rel="noopener">Session 8</a> (staging a shot).</p>
+      </div>
+    </div>
+
+    <div class="prog">
+      <div class="p"><div class="n"><span id="c-tasks">0</span>/6</div><div class="l">Hands-on done</div></div>
+      <div class="p"><div class="n"><span id="c-drills">0</span>/<span id="c-drills-total">10</span></div><div class="l">Drills correct</div></div>
+      <div class="p"><div class="n"><span id="c-cards">0</span>/<span id="c-cards-total">16</span></div><div class="l">Cards mastered</div></div>
+      <div class="p"><div class="n"><span id="c-writes">0</span>/<span id="c-writes-total">4</span></div><div class="l">Write-its done</div></div>
+      <div class="p"><div class="n"><span id="c-quiz">0</span>/<span id="c-quiz-total">6</span></div><div class="l">Quiz correct</div></div>
+      <button class="reset" id="reset-all">reset</button>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole sprint).</span>
+    </div>
+  </header>
+
+  <!-- ============ PART 1: LEARN & DO ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 1</span><h2>Learn &amp; Do</h2><button class="part-reset" id="reset-part-1">&#8635; reset part</button></div>
+    <p class="sub">Short concept, then immediately your turn, on the iPad. Tick each box once you have done the task, not just read it.</p>
+
+    <div class="note"><b>How the app steps on this page were written.</b> Every button name and tap below comes from Procreate&rsquo;s own <a href="https://help.procreate.com/dreams/handbook/introduction" target="_blank" rel="noopener">Procreate Dreams Handbook</a>, read in December 2026 for Procreate Dreams 2.1. The steps were written from the handbook and were not run on an iPad for this workbook. If your screen does not match a step, trust the handbook page linked in that task&rsquo;s hint: Procreate keeps it up to date. The ideas (the order of work, storyboards, a rough cut, timing to sound) do not depend on the app at all.</div>
+
+    <div class="block" id="concept-a">
+      <h3>A. The order of work</h3>
+      <p>A film is made in passes over the whole thing, each pass a little more finished than the last. The name for that order is a <b>workflow</b>, and for a first short film this workbook cuts a studio&rsquo;s version down to five stages:</p>
+      <div class="fam">
+        <div class="frow lbl"><div class="fc">Stage</div><div class="fn">Made of</div><div class="fd">What you decide at this stage</div></div>
+        <div class="frow"><div class="fc">1. Idea</div><div class="fn">one sentence</div><div class="fd">Who wants what, what gets in the way, and how it ends.</div></div>
+        <div class="frow"><div class="fc">2. Storyboard</div><div class="fn">small sketches on paper</div><div class="fd">What each shot shows, in what order, and how long each lasts.</div></div>
+        <div class="frow"><div class="fc">3. Rough cut</div><div class="fn">one rough drawing per shot, on the Timeline</div><div class="fd">Whether the film works when it plays in real time.</div></div>
+        <div class="frow"><div class="fc">4. Sound</div><div class="fn">a sound file on its own track</div><div class="fd">Which moments the picture has to hit.</div></div>
+        <div class="frow"><div class="fc">5. Animation and polish</div><div class="fn">keyframes and drawings</div><div class="fd">How each shot moves. This is Session 10.</div></div>
+      </div>
+      <p>The rule behind the order is about cost. Changing a film at stage 2 costs an eraser. Changing it at stage 5 costs every drawing you made for the shot you are throwing away. So each stage exists to catch problems before the next one makes them expensive, and you do not polish anything until the whole film has been roughed in. A rough first pass, with only the main moves in place and nothing refined, is called <b>blocking</b>. Today you block the whole film before finishing any shot of it.</p>
+      <p>Today covers stages 1 to 4, and ends with a first, rough pass at stage 5, for a film <b>12 seconds</b> long. At 24 fps that is 288 frames, which is plenty for one small story and few enough to finish.</p>
+    </div>
+
+    <div class="block" id="concept-b">
+      <h3>B. The idea, and thumbnails</h3>
+      <p>A film this short holds exactly one small story. A dependable shape for one is: <b>a character wants something, something gets in the way, and it ends</b>, well or badly. &ldquo;A ball wants to reach a high shelf, falls short twice, and on the third bounce overshoots and lands in a plant pot.&rdquo; That is a film.</p>
+      <p>Keep the cast to things you can already animate: a ball, a pendulum, a stick figure that walks, a caterpillar made of parts. A good small film uses what you have, well.</p>
+      <p>The first drawings are <b>thumbnails</b>, the small quick sketches you used in Session 7. Here each one is a guess at one moment of the film. You draw many, fast, and throw most away. They are for finding the film, not for showing anyone.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> One sentence, twelve thumbnails</div>
+        <ol>
+          <li>On paper, write your film as one sentence in the shape: <i>who</i> wants <i>what</i>, <i>what</i> gets in the way, and <i>how it ends</i>.</li>
+          <li>Under it, draw twelve boxes, each about the size of a matchbox and the same wide shape as the Stage.</li>
+          <li>Fill them with thumbnails of moments from the film, in any order, no more than half a minute each. Stick figures and blobs.</li>
+          <li>Circle the three to five that the story cannot do without.</li>
+        </ol>
+        <details><summary>Hint</summary><p>If the sentence will not come, borrow a cast from an earlier session and give it a want: the ball wants to get over a wall, hits it twice, and clears it on the third bounce; the caterpillar wants a leaf, a gust blows the leaf away, and the caterpillar lands on it; the walker wants to catch a bus, trips, and the bus waits. If you cannot circle fewer than six thumbnails, the story is too big for twelve seconds: cut an event, not a second.</p></details>
+        <details><summary>What done looks like</summary><p>One sentence with a want, an obstacle and an ending, and a sheet of twelve rough boxes with three to five circled. The circled ones, read in order, already tell the story without the sentence.</p></details>
+        <label class="did"><input type="checkbox" data-task="1"> I wrote my film as one sentence and circled its three to five key thumbnails</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-c">
+      <h3>C. The storyboard</h3>
+      <p>A <b>storyboard</b> is the film as a row of drawings, one <b>panel</b> for each shot, in order, with notes. (On a studio board a long shot gets several panels. At this size, one each.) It is the plan everything else is built from. Each panel answers four questions:</p>
+      <ul class="pts">
+        <li><b>What is the one idea of this shot?</b> Session 8&rsquo;s rule: one idea per shot.</li>
+        <li><b>How is it staged?</b> Where the character is, what its silhouette is, where the eye lands.</li>
+        <li><b>What moves?</b> One arrow on the drawing for the main action, and a note if the camera moves.</li>
+        <li><b>How long does it last?</b> In seconds, and then in frames.</li>
+      </ul>
+      <p>The last question is where a storyboard earns its keep. The lengths of the shots have to add up to the length of the film, and they should not all be the same. A shot needs to be long enough to be read and no longer. If the lengths come to more than the film, take the time from the shot where the least happens, not a little from each. As a starting point: about <b>2 seconds</b> for a simple shot, <b>3 or 4</b> for one where something has to be watched happening, and a shot shorter than <b>1 second</b> only for a jolt.</p>
+      <div class="filebox">
+        <div class="fbh">A storyboard&rsquo;s timing, worked for the ball and the shelf</div>
+<pre><code>Shot   What it shows                         Seconds   Frames   Starts at   Timecode
+
+1      the ball looks up at the shelf        2         48       0           00:00
+2      first bounce, falls short             3         72       48          02:00
+3      second bounce, a bigger wind-up       3         72       120         05:00
+4      third bounce, overshoots the shelf    2.5       60       192         08:00
+5      the ball in the plant pot, settling   1.5       36       252         10:12
+
+total                                        12        288</code></pre>
+      </div>
+      <p class="cap">&ldquo;Starts at&rdquo; counts frames from the start of the film. Each shot starts where the one before it ends, and the last one ends 288 frames after the start, which is the end of the film. &ldquo;Timecode&rdquo; is what the last four digits of the Timecode read on that frame: divide the frames by 24, and the whole number is the seconds and the remainder is the frames. 252 is 10 seconds and 12 frames, so it reads 10:12.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Board it and time it</div>
+        <ol>
+          <li>On a fresh sheet, draw one panel for each of your circled thumbnails, in story order: three to five panels, each the wide shape of the Stage and big enough to draw in.</li>
+          <li>Draw each shot properly staged: character clear of the edges, a readable silhouette, one arrow for the main action.</li>
+          <li>Under each panel, write its length in seconds, using whole or half seconds only. Make them add up to exactly 12.</li>
+          <li>Turn each length into frames by multiplying by 24, and write the frame each shot starts at, with its Timecode reading. Check that the last shot ends 288 frames after the start.</li>
+          <li>Say the film out loud: say &ldquo;shot one&rdquo; and count its seconds aloud, then the next. If a shot feels long or short when you say it, change the numbers now.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Half seconds are fine and are 12 frames each. If your lengths add up to more than 12, shorten the shot where the least happens. Resist making every shot 3 seconds: a film cut to one even rhythm feels like a slide show.</p></details>
+        <details><summary>What done looks like</summary><p>A storyboard of three to five panels with a length in seconds, a length in frames and a starting frame under each. The seconds add up to 12 and the frames to 288. Cover your sentence, read only the panels, and the story is still there.</p></details>
+        <label class="did"><input type="checkbox" data-task="2"> I have a timed storyboard whose shots add up to 12 seconds</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-d">
+      <h3>D. The rough cut</h3>
+      <p>A storyboard is read. A film is watched, at 24 frames a second, and timing that looked right on paper often feels wrong in motion. So before animating anything, put the storyboard on the Timeline: one rough still drawing for each shot, each held for exactly its planned length. The change from one shot to the next is called a <b>cut</b>, and played back, this is a <b>rough cut</b> of the film. Studios call this version an <b>animatic</b>. Nothing moves inside a shot yet, and you can still tell whether the film works.</p>
+      <div class="cut" aria-hidden="true">
+        <div class="row"><span class="nm">Picture</span><span class="lane"><i style="flex:48">1</i><i style="flex:72">2</i><i style="flex:72">3</i><i style="flex:60">4</i><i style="flex:36">5</i></span></div>
+      </div>
+      <p class="cap">Five shots end to end on one track of a 12-second Timeline, each as wide as its length in frames: 48, 72, 72, 60 and 36.</p>
+      <p>The handbook gives the moves this needs. A new Drawing fills the track from the Playhead to the end of the movie, or until it meets other content on the same track. To cut a piece of content exactly on a frame, you <b>split</b> it: with the Playhead on that frame, tap and hold the Playhead&rsquo;s line where it crosses the content, and tap <b>Split content</b>. To change a length by hand, you <b>trim</b>: tap the content, tap it again to bring up handles on its left and right edges, and drag an edge. Trimming is non-destructive: nothing is thrown away, so a shot can be made longer again later.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Put the storyboard on the Timeline</div>
+        <ol>
+          <li>Make a new movie: <b>Wide screen (16:9)</b>, tap the <b>ellipsis</b>, set <b>24</b> FPS and a <b>Duration</b> of <b>12 seconds</b>, then <b>Empty</b>.</li>
+          <li><b>Shot 1.</b> With the Playhead at the very start, tap <b>Create</b>, then <b>Drawing</b>. Paint the first panel of your storyboard, roughly, in one colour, in a minute or two. Leave the drawing. Its bar fills the whole track.</li>
+          <li>Cut it to length. Drag the Playhead to the frame where shot 2 starts: zoom the Timeline in and read the Timecode, which for the worked film reads 02:00. Tap and hold the Playhead&rsquo;s line where it crosses the bar, and tap <b>Split content</b>. The bar is now two pieces. Tap and hold the right-hand piece and tap <b>Delete content</b>.</li>
+          <li><b>Shot 2.</b> Check the Timecode still reads the frame where shot 2 starts, and drag the Playhead back there if it moved. Tap <b>Create</b>, then <b>Drawing</b>, and paint the second panel. Leave the drawing. Its bar should begin where shot 1 ends and run to the end of the movie. Cut it to length the same way, at the frame where shot 3 starts.</li>
+          <li>Carry on the same way for every shot. The last one needs no cutting: it already runs to the end of the movie.</li>
+          <li>Check each cut. Drag the Playhead to the frame where shot 2 starts: you should see shot 2&rsquo;s drawing and nothing else. One frame earlier you should see only shot 1&rsquo;s. Both drawings at once means two shots overlap. An empty Stage means there is a gap.</li>
+          <li>Pinch quickly inwards on the Timeline so the whole movie fits on screen, and play it. Watch it three times.</li>
+        </ol>
+        <details><summary>Hint</summary><p>If the Duration choices when you make the movie do not offer 12 seconds, set it afterwards in Movie settings, Project, Duration. The handbook says a new Drawing goes on free space on the current track or on a new track, so a shot may land on a different track from the others. Leave it there: it plays the same as long as the shots do not overlap in time, which step 6 checks. If a new bar starts anywhere other than the Playhead, undo with a two-finger tap and check where the Playhead is. You can also change a length by trimming: tap the bar, tap it again for the handles, then drag (do not tap) the Playhead to the frame and drag the edge to it. The handbook does not say an edge snaps to the Playhead, so zoom in for the last few frames, and it says trimming stops where it would run over neighbouring content. If your screen differs from a step, trust the handbook page: <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content" target="_blank" rel="noopener">Content</a>, under &ldquo;Select, move, and trim content&rdquo; and &ldquo;Split content&rdquo;.</p></details>
+        <details><summary>What done looks like</summary><p>A 12-second movie made of three to five rough still drawings, each on screen for the length you planned, with no gaps between them. When it plays you are watching your film, in its real rhythm, for the first time. Some shot will feel too long or too short. That is the rough cut doing its job.</p></details>
+        <label class="did"><input type="checkbox" data-task="3"> My storyboard plays on the Timeline as a 12-second rough cut</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-e">
+      <h3>E. Fix it now, and plan the artwork</h3>
+      <p>The rough cut is the cheapest place the film will ever be to change. Three questions to ask of it, in this order:</p>
+      <ul class="pts">
+        <li><b>Does the story read?</b> If a shot confuses, restage it or redraw it. It is one rough drawing.</li>
+        <li><b>Is any shot the wrong length?</b> Change it, and the shots after it have to move to match. The handbook describes a way to do both at once for shots that sit side by side on one track: hold an edge until it is highlighted, put a second finger on the screen, and drag. The shots after it slide along, keeping their own lengths. It calls this <b>Free Trim</b>. The film then ends early or late by the amount you changed, so finish by fixing the last shot.</li>
+        <li><b>Is any shot not needed?</b> If the film still makes sense without it, cut it and give its seconds to the others.</li>
+      </ul>
+      <p>Then, for each shot that survives, decide how it will be animated, because that decides what artwork it needs:</p>
+      <div class="fam">
+        <div class="frow lbl"><div class="fc">If the shot is</div><div class="fn">Use</div><div class="fd">And prepare</div></div>
+        <div class="frow"><div class="fc">Things that keep their shape, moving</div><div class="fn">keyframes (Sessions 1 to 5)</div><div class="fd">One Drawing or imported picture for each part that moves on its own, on its own track.</div></div>
+        <div class="frow"><div class="fc">Something turning into new shapes (a flame, a splash, a walk)</div><div class="fn">a Flipbook (Sessions 6 and 7)</div><div class="fd">A plan of its extremes and the frames they fall on.</div></div>
+        <div class="frow"><div class="fc">A loose, wandering move</div><div class="fn">Perform (Session 6)</div><div class="fd">One Drawing, and a rehearsal.</div></div>
+        <div class="frow"><div class="fc">A scene the camera moves through</div><div class="fn">layers (Session 8)</div><div class="fd">Background, midground and foreground as separate pieces, kept clear of the canvas edges.</div></div>
+      </div>
+      <p>If you paint your finished artwork in Procreate, Session 5&rsquo;s rule still holds: one part to a layer, exported as one PNG for each part, with a see-through background. Do that after the rough cut and never before. Artwork made for a shot you later cut is the most expensive waste there is.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> One fix, and a shot list</div>
+        <ol>
+          <li>Watch your rough cut again and pick the shot whose length feels most wrong. Change it by half a second or a second, then put the film right: every shot after it has to move along, and the last shot has to end exactly at the end of the movie again.</li>
+          <li>Pinch quickly inwards on the Timeline so the whole movie fits on screen and play it again. Keep the change only if the film is better.</li>
+          <li>On paper, write a <b>shot list</b>: one line for each shot, with its number, its length in frames, how you will animate it (keyframes, Flipbook, Perform or layers), and the separate pieces of artwork it needs.</li>
+          <li>For one shot that will be keyframed, plan the artwork as Session 5 taught: list each moving part as a layer of its own, and mark the parts that overlap another, whose hidden ends will need to be drawn.</li>
+        </ol>
+        <details><summary>Hint</summary><p>After a Free Trim: if you made a shot shorter, a hole opens at the end of the film, so tap and hold the last shot&rsquo;s bar and tap <b>Fill duration</b>, which the handbook says extends content to the end of the movie or to the next piece of content. If you made a shot longer, the last shot now runs past the end of the movie, so trim its right edge back to the end. If Free Trim is awkward, or your shots are on different tracks, do it in steps: trim the shot shorter, tap and hold the empty gap it leaves on the track and tap <b>Remove empty section</b>, which the handbook says snaps the content on that track to the left to fill the gap, then Fill duration on the last shot. To make a shot longer by hand, shorten a neighbour first: the handbook says trimming stops where it would run over neighbouring content. If your screen differs from a step, trust the handbook pages: <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content" target="_blank" rel="noopener">Content</a> and <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/tracks-and-content-options" target="_blank" rel="noopener">Track and Content Options</a>.</p></details>
+        <details><summary>What done looks like</summary><p>A rough cut that has been changed at least once on purpose, still 12 seconds long, and a shot list on paper that says, for every shot, how it will move and what pieces have to be made for it, with one shot&rsquo;s artwork planned layer by layer. You now know how much work the film is before doing any of it.</p></details>
+        <label class="did"><input type="checkbox" data-task="4"> I changed one shot&rsquo;s length and wrote a shot list</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-f">
+      <h3>F. Sound, and timing to it</h3>
+      <p>Sound is half of a film, and it is cheap. One thud when the ball lands does more for its weight than a dozen extra drawings. It also gives the picture something to aim at: when a sound and an action land on the same frame, each makes the other feel stronger. Getting them onto the same frame is called <b>sync</b>.</p>
+      <p>Any sound the action has to hit goes in <b>before</b> the animation, not after. It is far easier to place a keyframe on the frame where a thud already is than to slide a sound around under finished animation. If it cannot be exact, let the picture come a frame or two before the sound, never after. (In a studio the storyboard version usually has rough sound from the start, and small effects are often added last. For a first film one order is simpler: picture, then sound, then motion.)</p>
+      <div class="cut" aria-hidden="true">
+        <div class="row"><span class="nm">Picture</span><span class="lane"><i style="flex:48">1</i><i style="flex:72">2</i><i style="flex:72">3</i><i style="flex:60">4</i><i style="flex:36">5</i></span></div>
+        <div class="row"><span class="nm">Sound</span><span class="lane"><i class="gap" style="flex:252"></i><i class="snd" style="flex:24">thud</i><i class="gap" style="flex:12"></i></span></div>
+      </div>
+      <p class="cap">The rough cut with a sound on a track of its own. The thud starts on frame 252, the same frame that shot 5 starts on, so the cut to the plant pot and the thud happen together.</p>
+      <p>In Dreams a sound is a piece of content like any other. The handbook says the way to bring audio onto the Timeline is the <b>File</b> option in the <b>Create</b> menu, which opens the iPad&rsquo;s Files app, and it lists the formats Dreams accepts, among them .mp3, .wav and .m4a. Once it is on the Timeline you move it the way you move any content: tap, hold and drag it along.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> One sound, on its frame</div>
+        <ol>
+          <li>Get one short sound into the Files app. Any will do: a knock, a clap, a single word. One way is the iPad&rsquo;s Voice Memos app (free in the App Store if it is not on your iPad): record the sound, tap the recording, tap Share, and choose Save to Files.</li>
+          <li>Decide which moment of your film the sound belongs to, and write down its frame and its Timecode reading from your storyboard. The start of a shot is the easiest to hit.</li>
+          <li>In your rough cut, park the Playhead on that frame. Tap <b>Create</b>, then <b>File</b>, and choose your sound. The handbook says an imported file lands at the current point on the Timeline, so its bar should start at the Playhead.</li>
+          <li>Pinch quickly inwards on the Timeline so the whole movie fits on screen, then play the film and listen. If the sound is early or late, tap, hold and drag its bar along the Timeline. Judge it by ear: within a frame or two is fine.</li>
+          <li>Play it three times with the whole movie in view.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Most recordings begin with a moment of silence, so the sound is late even though the bar starts on your frame. Slide the bar earlier until the sound itself lands on the frame. It can help to trim the silence off the front first (tap the bar, tap it again, drag the left edge), so the start of the bar is the start of the sound, and then slide the bar&rsquo;s start onto your frame. The handbook describes trimming for content in general and not for audio in particular, so if it behaves differently, just slide the bar. The sound will most likely arrive on a track of its own. If its bar runs past the end of the movie, that is fine: only the movie&rsquo;s own length plays. If your screen differs from a step, trust the handbook pages: <a href="https://help.procreate.com/dreams/handbook/interface-and-gestures/timeline" target="_blank" rel="noopener">Timeline and Modes</a> (the Create menu) and <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content-types" target="_blank" rel="noopener">Content Types</a> (audio formats).</p></details>
+        <details><summary>What done looks like</summary><p>Your rough cut with one sound in it, landing on the moment you chose. The film is still made of stills, and already that one moment has weight the others lack. You will want to add more sounds. Add them: each one is a frame the animation can aim at.</p></details>
+        <label class="did"><input type="checkbox" data-task="5"> My rough cut has a sound that lands on the frame I chose</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-g">
+      <h3>G. The milestone: the whole film, rough</h3>
+      <p>Stills and a sound are the rough cut, and you have it. The last pass today is a first blocking pass over it, and it stays rough. For every shot whose action is a move, block in <b>only that main action</b>, the arrow you drew on its storyboard panel, in the simplest way that shows it. Give each shot about five minutes.</p>
+      <div class="task">
+        <div class="th"><span class="k">Milestone</span> Block every shot, then watch</div>
+        <ol>
+          <li>Take the shots in order. For each one whose storyboard arrow is a move, in Keyframe mode, tap its bar and give its rough drawing two Move &amp; Scale keyframes: one where the shot starts and one near where it ends, so that the drawing travels the way the arrow points.</li>
+          <li>If a shot&rsquo;s action is not a move, because the character only looks, or it will be a Flipbook shot, leave it still and write &ldquo;still&rdquo; beside it on your shot list.</li>
+          <li>Choose each move&rsquo;s easing with Session 4&rsquo;s two questions. Do nothing else to the shot: no squash, no second part, no redrawing.</li>
+          <li>Where a sound falls inside a shot, add a keyframe on the sound&rsquo;s frame, so that the move arrives or turns there.</li>
+          <li>Do not stop to improve a shot. Get to the end of the film first.</li>
+          <li>Pinch quickly inwards on the Timeline so the whole movie fits on screen, and play the whole film three times. On paper, write down the number of the weakest shot and what is wrong with it. Do not fix it. That note is where Session 10 starts.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Because each shot&rsquo;s bar starts partway along the Timeline, its first keyframe goes at the start of that bar, not at the start of the movie: tap the bar, drag the Playhead to the shot&rsquo;s first frame, then tap the Playhead, Move, Move &amp; Scale. There is a shorter way. Dreams by default adds a keyframe at the very beginning of a piece of content when you make one later in it, so you can tap the bar near its end, make one keyframe there, and drag the drawing to where the arrow points. If you see one more keyframe than you made, that is the one Dreams added, and it is harmless. The whole drawing slides, shelf and all, and one of its edges may come into view: in a rough cut that is fine. Blocking is a sketch of the motion. If you change a shot&rsquo;s length after this, check its keyframes are still inside the bar. The handbook page is <a href="https://help.procreate.com/dreams/handbook/keyframes-and-performing/keyframes" target="_blank" rel="noopener">Keyframes</a>; if your screen differs from a step, trust it.</p></details>
+        <details><summary>What done looks like</summary><p>Twelve seconds that play from the first frame to the last, with the main move roughed into every shot that has one, a sound on at least one moment, and nothing polished anywhere. It is rough all over and it is a whole film, which is worth far more than one finished shot. You have written down the weakest shot and why. That is the milestone.</p></details>
+        <label class="did"><input type="checkbox" data-task="6"> I hit the milestone: a rough cut of my whole short, start to finish</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 2: PREDICT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 2</span><h2>Predict the Result</h2><button class="part-reset" id="reset-part-2">&#8635; reset part</button></div>
+    <p class="sub">Commit to an answer before you check it. Each drill says what shape of answer it wants. They ramp from the order of work, through the arithmetic of a storyboard, to placing sound.</p>
+    <div class="note"><b>Every drill is at 24 fps.</b> Capital letters do not matter in your answers. Where a drill needs to show you something first, it is in the grey box under the question.</div>
+    <div id="drills"></div>
+  </section>
+
+  <!-- ============ PART 3: ARRANGE & FILL ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 3</span><h2>Arrange &amp; Fill</h2><button class="part-reset" id="reset-part-3">&#8635; reset part</button></div>
+    <p class="sub">The bridge between recognising and producing. First put the steps of building a rough cut back in order, then fill the blanks in three short passages.</p>
+
+    <h3 style="font-size:16px;margin:0 0 12px;color:var(--ink-soft)">Reassemble the sequence (Parsons)</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:-4px 0 14px">Tap a scrambled step to move it into your sequence on the right, and tap it again to send it back.</p>
+    <div id="parsons"></div>
+
+    <h3 style="font-size:16px;margin:22px 0 12px;color:var(--ink-soft)">Fill the blanks</h3>
+    <div id="faded"></div>
+  </section>
+
+  <!-- ============ PART 4: WRITE IT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 4</span><h2>Write It Yourself</h2><button class="part-reset" id="reset-part-4">&#8635; reset part</button></div>
+    <p class="sub">No scaffolding now. Write your answer in the box, then reveal the reference to compare. The workbook cannot see your iPad or judge your wording, so the two buttons under each are honest self-tracking: tap <b>Mine worked</b> once yours matches the reference in substance, or <b>Needs another pass</b> to keep going. Try each without scrolling back up to Part 1.</p>
+    <div id="writes"></div>
+  </section>
+
+  <!-- ============ PART 5: FLASHCARDS ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 5</span><h2>Rapid Recall</h2><button class="part-reset" id="reset-part-5">&#8635; reset part</button></div>
+    <p class="sub">The atoms you should be able to summon without thinking, all from this session. Say the answer out loud <i>before</i> you flip the card. "Review again" sends a card to the back of the pile so it keeps coming round until it is automatic.</p>
+    <div class="deck">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0">
+        <span class="side-lbl" id="fc-sidelbl">Prompt &middot; tap to flip</span>
+        <div class="fc-front" id="fc-text" aria-live="polite"></div>
+        <span class="hint" id="fc-hint">tap card to reveal the answer</span>
+      </div>
+      <div class="deck-controls" id="fc-controls" style="display:none">
+        <button class="btn bad sm" id="fc-review">Review again</button>
+        <button class="btn good sm" id="fc-got">Got it</button>
+      </div>
+      <div class="deck-meta">
+        <span>Mastered <b id="fc-mastered">0</b>/<span id="fc-total">16</span></span>
+        <span>In pile <b id="fc-pile">16</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 6: QUICK CHECK ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 6</span><h2>Quick Check</h2><button class="part-reset" id="reset-part-6">&#8635; reset part</button></div>
+    <p class="sub">A short final gate, 6 questions, with the answer options shuffled every time you load the page. The last two are from Sessions 8 and 7, because coming back to an idea after a gap is what makes it stay. If a wrong answer surprises you, use the review link that appears to jump back to the concept it came from.</p>
+    <div id="quiz"></div>
+    <div class="finalmsg" id="final"></div>
+  </section>
+
+  <footer>
+    Session 09 of 10 &middot; Hit the milestone unassisted, then tick <b>S09</b> on your <a href="anim-hub.html" target="_blank" rel="noopener">Hub</a>.
+    <br><br>
+    <b>Your 15-minute review, tomorrow if you can:</b> watch your rough cut three times without touching it. Then write down the weakest second of the film, the single second you would least like anyone to see, and say whether its problem is staging, timing or the idea itself. Anything you had to look up goes on a sticky note for next time. For a second explanation of today&rsquo;s ideas, read the Content page of the <a href="https://help.procreate.com/dreams/handbook/tracks-and-content/content" target="_blank" rel="noopener">Procreate Dreams Handbook</a>, which covers today&rsquo;s Timeline moves: moving, trimming and splitting what is on it. &middot; Next: <b>Session 10, Polish &amp; Final</b>, where the rough cut becomes a finished film. That session is still being written; its card on the Hub gets an Open workbook button when it is ready.
+  </footer>
+</div>
+
+<script>
+  var STORE = "anim-s09-workbook-v1";
+  /* Spaced review: Part 6 question 5 comes from Session 8 and question 6 from Session 7,
+     and their review links open those pages (part.ext). Questions 1 to 4 scroll this page. */
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state.tasks) state.tasks = {};
+  if (!state.writes) state.writes = {};
+  if (!state.drills) state.drills = {};
+  if (!state.cards) state.cards = {};
+  if (!state.quiz) state.quiz = {};
+  /* What the learner typed, kept beside the verdicts (2026-10-17): a drill's answer and a
+     write-it's draft come back after a reload, and Export carries them with the rest. */
+  if (!state.drillText) state.drillText = {};
+  if (!state.writeText) state.writeText = {};
+  /* Part 3 persists too, so closing the tab mid-session never discards work.
+     Parsons stores {ok, order}, faded stores {ok, vals}. Neither feeds a counter
+     in the progress strip; that stays at five by deliberate design decision. */
+  if (!state.parsons) state.parsons = {};
+  if (!state.faded) state.faded = {};
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* caseFold is ON for this track: answers are numbers, single letters and short
+     phrases ("constant", "slowing down"), where a capital letter is never the lesson.
+     parenLabels is OFF: nothing this session prints wraps an answer in parentheses.
+     norm() is the family's 2026-09-30 contract, unchanged: curly quotes count as
+     straight, and a trailing . ; or : is forgiven unless nothing would survive. */
+  function norm(s, keepCase) {
+    s = String(s).trim().replace(/\s+/g, ' ');
+    if (!keepCase) s = s.toLowerCase();
+    s = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");   // curly quotes anywhere count as straight (2026-09-30)
+    if (s.length >= 2 && ((s[0] === '"' && s[s.length-1] === '"') || (s[0] === "'" && s[s.length-1] === "'"))) s = s.slice(1, -1);
+    var stripped = s.replace(/[.;:]+$/, '');
+    if (stripped.length) s = stripped;
+    return s;
+  }
+  /* Fill-in blanks. The family comparator, plus an optional per-blank `alt` list of
+     other spellings of the SAME answer. No shipped item uses alt: rule 7 says to
+     write a blank so it has one fill, and the prompts do that. It stays for a later
+     session whose blank has two honest spellings no prompt can settle. */
+  function fadedOk(f, i, val) {
+    function q(s) {
+      s = String(s).trim().replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\s*([(){}\[\],])\s*/g, '$1');
+      if (!f.cs) s = s.toLowerCase();
+      var stripped = s.replace(/[.;:]+$/, '');
+      return stripped.length ? stripped : s;
+    }
+    var cands = [f.ans[i]].concat((f.alt && f.alt[i]) || []);
+    for (var k = 0; k < cands.length; k++) { if (q(val) === q(cands[k])) return true; }
+    return false;
+  }
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  /* The split class (whitespace, comma, period, semicolon, colon, quotes) is the skill
+     contract. Nothing this session prints wraps an answer in other punctuation. */
+  function toks(s) { return String(s).toLowerCase().trim().split(/[\s,.;:"'‘’“”]+/).filter(Boolean); }
+  /* `alt` holds additional accepted spellings of the SAME answer. It never accepts a
+     different answer. One shared comparator so alt reaches set and seq as well. */
+  function matchesOne(d, val, ans) {
+    if (d.type === 'set') { var a = toks(val).sort(), b = toks(ans).sort(); return a.length === b.length && a.every(function (x, k) { return x === b[k]; }); }
+    if (d.type === 'seq') { var p = toks(val), q = toks(ans); return p.length === q.length && p.every(function (x, k) { return x === q[k]; }); }
+    return norm(val, d.cs) === norm(ans, d.cs);
+  }
+
+  function gradeDrill(d, val) {
+    var cands = [d.ans].concat(d.alt || []);
+    for (var i = 0; i < cands.length; i++) { if (matchesOne(d, val, cands[i])) return true; }
+    return false;
+  }
+
+  var drillCorrect = {};
+  function refreshCounters() {
+    var t = 0; for (var k in state.tasks) if (state.tasks[k]) t++;
+    document.getElementById('c-tasks').textContent = t;
+    var d = 0; for (var j in drillCorrect) if (drillCorrect[j]) d++;
+    document.getElementById('c-drills').textContent = d;
+    var w = 0; for (var m in state.writes) if (state.writes[m]) w++;
+    document.getElementById('c-writes').textContent = w;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) {
+    var id = cb.getAttribute('data-task');
+    cb.checked = !!state.tasks[id];
+    cb.addEventListener('change', function () { state.tasks[id] = cb.checked; save(state); refreshCounters(); });
+  });
+
+  /* ---------- Part 2: predict drills ----------
+     Answer-type spread: 4 value, 4 count, 1 seq, 1 set. Every answer is arithmetic or a
+     definition from Part 1, traced by hand. None is a claim about the app. All at
+     24 fps. caseFold is ON (see norm). */
+  var DRILLS = [
+    { type: "seq", lbl: "five stages of making a short film",
+      scen: "A   rough cut\nB   idea\nC   animation and polish\nD   storyboard\nE   sound",
+      ask: "Put the stages in the order they are done. Give the letters in order, separated by commas.",
+      ans: "B, D, A, E, C", alt: ["BDAEC", "B, D, A, E and C", "B, D, A, E, and C", "B then D then A then E then C", "B, then D, then A, then E, then C", "B-D-A-E-C", "B - D - A - E - C", "B > D > A > E > C", "B -> D -> A -> E -> C", "B, D, A, E, then C"],
+      why: "B, D, A, E, C. Idea, storyboard, rough cut, sound, then animation and polish. Each stage catches problems before the next one makes them expensive to fix." },
+
+    { type: "value", lbl: "three questions to ask of a rough cut",
+      scen: "A   is any shot the wrong length?\nB   does the story read?\nC   is any shot not needed?",
+      ask: "Which question do you ask first? Answer A, B or C.",
+      ans: "B", alt: ["question B", "B first", "does the story read", "does the story read?"],
+      why: "B. If the story does not read, nothing else matters yet, and the fix may change which shots exist at all. Lengths come next, and then whether any shot can go." },
+
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "A shot lasts three and a half seconds at 24 fps. How many frames is that? Answer with a number.",
+      ans: "84", alt: ["84 frames", "eighty-four", "eighty four", "eighty-four frames"],
+      why: "84. Three seconds are 72 frames and half a second is 12, and 72 plus 12 is 84. A half second is always 12 frames at 24 fps." },
+
+    { type: "count", lbl: "the first three shots of a film, end to end",
+      scen: "shot 1   48 frames\nshot 2   60 frames\nshot 3   72 frames",
+      ask: "Counting from the start of the film, on which frame does shot 4 start? Answer with a number.",
+      ans: "180", alt: ["frame 180", "180 frames", "one hundred and eighty", "one hundred eighty"],
+      why: "180. Each shot starts where the one before it ends, so shot 4 starts after 48 plus 60 plus 72 frames, which is 180." },
+
+    { type: "count", lbl: "a 12-second film in four shots",
+      scen: "shot 1   2 seconds\nshot 2   4 seconds\nshot 3   3.5 seconds\nshot 4   ?",
+      ask: "How many seconds long must shot 4 be? Answer with a number.",
+      ans: "2.5", alt: ["2.5 seconds", "2.5 s", "2.5s", "2.5 sec", "2.5 secs", "2,5", "2,5 seconds", "two and a half", "two and a half seconds", "2 and a half", "2 and a half seconds", "2 1/2", "2 1/2 seconds", "2\u00bd", "2\u00bd seconds", "2.50"],
+      why: "2.5. The first three shots take 2 plus 4 plus 3.5, which is 9.5 seconds, and 12 minus 9.5 is 2.5. The lengths of the shots have to add up to the length of the film." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "A film is put on the Timeline as one still drawing for each shot, each held for its planned length, and played. This page calls it a rough cut. What is the studio word for it? Answer with one word.",
+      ans: "animatic", alt: ["an animatic", "the animatic", "animatics"],
+      why: "Animatic. It is a rough cut made of stills: nothing moves inside a shot, yet the film plays at its real length and rhythm, which is enough to tell whether it works." },
+
+    { type: "set", lbl: "four things you could write on a storyboard panel",
+      scen: "A   how long the shot lasts\nB   an arrow for the main action\nC   the final colours of the artwork\nD   the one idea of the shot",
+      ask: "Which of these belong on a storyboard panel? Give their letters, separated by commas. Order does not matter.",
+      ans: "A, B, D", alt: ["A, B and D", "ABD", "A, B, and D", "A and B and D", "A & B & D", "A, B & D", "A/B/D", "A+B+D", "A + B + D"],
+      why: "A, B and D. A panel says what the shot is about, how it is staged, what moves and how long it lasts. Final colours (C) are a polish decision, made long after the board, and settling them now is work that may be thrown away." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "Is sound put on the Timeline before or after the animation is made? Answer before or after.",
+      ans: "before", alt: ["before it", "before the animation", "first"],
+      why: "Before. It is far easier to put a keyframe on the frame where a sound already is than to slide a sound around under finished animation. Sound gives the picture frames to aim at." },
+
+    { type: "count", lbl: "",
+      scen: "",
+      ask: "A thud must land 7 seconds and 18 frames after the start of the film. Counting from the start, how many frames is that? Answer with a number.",
+      ans: "186", alt: ["frame 186", "186 frames", "one hundred and eighty-six", "one hundred eighty-six"],
+      why: "186. Seven seconds are 7 times 24, which is 168 frames, and 18 more makes 186. That is the frame to park the Playhead on before bringing the sound in." },
+
+    { type: "value", lbl: "",
+      scen: "",
+      ask: "One shot of your film is a candle flame flickering into new shapes. Do you animate it with keyframes or with a Flipbook? Answer keyframes or Flipbook.",
+      ans: "Flipbook", alt: ["a flipbook", "with a flipbook", "the flipbook", "flip book", "flip-book", "a flip book"],
+      why: "Flipbook. A flame becomes a new shape from one frame to the next, and only drawing it frame by frame can do that. Keyframes suit the shots where things keep their shape and move." }
+  ];
+  function buildDrills() {
+    var wrap = document.getElementById('drills');
+    document.getElementById('c-drills-total').textContent = DRILLS.length;
+    DRILLS.forEach(function (d, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      var scenHtml = d.scen
+        ? '<div class="scen"><span class="sch">' + esc(d.lbl || 'read this first') + '</span><pre><code>' + esc(d.scen) + '</code></pre></div>'
+        : '';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">D' + (i+1) + '</span><span class="cd">predict</span></div>' +
+        '<div class="prompt">' + esc(d.ask) + '</div>' +
+        scenHtml +
+        (d.code ? '<pre><code>' + esc(d.code) + '</code></pre>' : '') +
+        '<div class="ans-row"><input class="pred" type="text" placeholder="Your answer" />' +
+        '<button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct answer</span><code>' + esc(d.ans) + '</code></p>' +
+        '<p><span class="lbl">Why</span>' + esc(d.why) + '</p></div>';
+      var input = el.querySelector('.pred'), btn = el.querySelector('.btn'), rev = el.querySelector('.reveal');
+      function markDone(ok) {
+        input.disabled = true; btn.disabled = true;
+        if (ok) drillCorrect[i] = true;
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Not a match';
+      }
+      function check() {
+        if (el.dataset.done) return;
+        if (!input.value.trim()) return;
+        el.dataset.done = '1';
+        var ok = gradeDrill(d, input.value);
+        state.drills[i] = ok; state.drillText[i] = input.value; save(state);
+        markDone(ok); refreshCounters();
+      }
+      btn.disabled = true;
+      input.addEventListener('input', function () { if (!el.dataset.done) btn.disabled = !input.value.trim(); });
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+      if (i in state.drills) { el.dataset.done = '1'; input.value = state.drillText[i] || ''; markDone(state.drills[i]); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3a: Parsons ----------
+     ONE item: putting a storyboard on the Timeline, from Section D. A shot must be
+     painted before it can be trimmed, and trimmed before the next shot can start where
+     it ends. The prompt narrates the order. */
+  var PARSONS = [
+    { prompt: "Put a two-shot storyboard on the Timeline as a rough cut, in this order: make the movie, paint the first shot, go to where the second shot starts, split the first shot there, delete its leftover piece, paint the second shot, then fit the movie on screen and play.",
+      lines: ["Make a new movie at 24 FPS with the film's length as its Duration.",
+              "With the Playhead at the very start, tap Create, Drawing, and paint shot 1.",
+              "Drag the Playhead to the frame where shot 2 starts.",
+              "Tap and hold the Playhead's line on the bar and tap Split content.",
+              "Tap and hold the right-hand piece and tap Delete content.",
+              "With the Playhead still on that frame, tap Create, Drawing, and paint shot 2.",
+              "Fit the whole movie on screen and play the film."] }
+  ];
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildParsons() {
+    var wrap = document.getElementById('parsons');
+    PARSONS.forEach(function (p, pi) {
+      var order = shuffle(p.lines);
+      if (order.join('\n') === p.lines.join('\n')) order.reverse();
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">P' + (pi+1) + '</span><span class="cd">arrange</span></div>' +
+        '<div class="prompt">' + esc(p.prompt) + '</div>' +
+        '<div class="parsons"><div class="pcol bank"><span class="pcl">Scrambled steps</span></div>' +
+        '<div class="pcol sol"><span class="pcl">Your sequence (click to add / remove)</span></div></div>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Check order</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct order</span></p><pre><code>' + esc(p.lines.join('\n')) + '</code></pre></div>';
+      var bank = el.querySelector('.bank'), sol = el.querySelector('.sol');
+      var rev = el.querySelector('.reveal'), btn = el.querySelector('.btn.primary');
+      var checked = false; btn.disabled = true;
+      function insertIntoBank(b) {
+        var pos = +b.getAttribute('data-pos');
+        var sibs = bank.querySelectorAll('.pline'), ref = null;
+        for (var i = 0; i < sibs.length; i++) {
+          if (+sibs[i].getAttribute('data-pos') > pos) { ref = sibs[i]; break; }
+        }
+        if (ref) bank.insertBefore(b, ref); else bank.appendChild(b);
+      }
+      function mkLine(text, idx) {
+        var b = document.createElement('button'); b.className = 'pline'; b.textContent = text;
+        b.setAttribute('data-pos', idx);
+        b.addEventListener('click', function () {
+          if (checked) return;
+          if (b.parentNode === bank) sol.appendChild(b); else insertIntoBank(b);
+          btn.disabled = !sol.querySelector('.pline');
+        });
+        bank.appendChild(b);
+      }
+      order.forEach(function (t, idx) { mkLine(t, idx); });
+      /* One path for a live check and for a restore from localStorage, the same
+         shape as the drills' markDone, so the two can never drift apart. */
+      function markParsonsDone(ok) {
+        checked = true; btn.disabled = true;
+        Array.prototype.forEach.call(el.querySelectorAll('.pline'), function (n) { n.style.cursor = 'default'; });
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct order' : '✗ Not yet, compare below';
+      }
+      btn.addEventListener('click', function () {
+        var current = Array.prototype.map.call(sol.querySelectorAll('.pline'), function (n) { return n.textContent; });
+        var ok = current.join('\n') === p.lines.join('\n');
+        state.parsons[pi] = { ok: ok, order: current }; save(state);
+        markParsonsDone(ok);
+      });
+      /* Restore the arrangement the learner left, then replay the checked state.
+         The bank is reshuffled on every load, so this moves lines by their text
+         rather than by position. */
+      var savedP = state.parsons[pi];
+      if (savedP && savedP.order) {
+        savedP.order.forEach(function (text) {
+          var avail = bank.querySelectorAll('.pline');
+          for (var i = 0; i < avail.length; i++) {
+            if (avail[i].textContent === text) { sol.appendChild(avail[i]); break; }
+          }
+        });
+        markParsonsDone(!!savedP.ok);
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3b: faded ----------
+     Blanks are words and numbers in a sentence and render as wrapping prose. Graded
+     with fadedOk(). Each prompt names the form of every blank (digits, or a choice of
+     two words), so each blank has one honest fill and no item needs `alt` (rule 7). */
+  var FADED = [
+    { prompt: "All at 24 fps. Fill each blank with a number, written in digits.",
+      code: "A film 10 seconds long is %% frames. A shot of two and a half seconds is %% frames. If the first three shots of a film are 48, 96 and 72 frames long, the fourth shot starts on frame %%.",
+      ans: ["240", "60", "216"] },
+    { prompt: "Fill each blank with one word. First blank: blocking or polishing. Second blank: less or more. Third blank: panel or track.",
+      code: "A rough first pass over a shot, with only the main moves in place and nothing refined, is called %%. A change made at the storyboard costs %% than the same change made during animation. On a storyboard, each shot gets one %%.",
+      ans: ["blocking", "less", "panel"] },
+    { prompt: "Fill each blank with one word. First blank: sync or trim. Second blank: stronger or weaker. Third blank: File or Photo.",
+      code: "Getting a sound and an action to land on the same frame is called %%. When they do, each makes the other feel %%. In Dreams, a sound is brought in through the Create menu's %% option.",
+      ans: ["sync", "stronger", "File"] }
+  ];
+  function buildFaded() {
+    var wrap = document.getElementById('faded');
+    FADED.forEach(function (f, fi) {
+      var el = document.createElement('div'); el.className = 'card faded';
+      var segs = f.code.split('%%');
+      var html = '<div class="ch"><span class="cn">F' + (fi+1) + '</span><span class="cd">fill</span></div>' +
+        '<div class="prompt">' + esc(f.prompt) + '</div><p class="fill">';
+      segs.forEach(function (s, i) {
+        html += esc(s);
+        if (i < segs.length - 1) html += '<input class="blank" data-bi="' + i + '" spellcheck="false" />';
+      });
+      html += '</p><div style="margin-top:2px"><button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div><p><span class="lbl">Answers</span><code>' +
+        esc(f.ans.join('   ·   ')) + '</code></p></div>';
+      el.innerHTML = html;
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var blanks = el.querySelectorAll('.blank');
+      btn.disabled = true;
+      Array.prototype.forEach.call(blanks, function (bl) { bl.addEventListener('input', function () { btn.disabled = Array.prototype.some.call(blanks, function (b2) { return !b2.value.trim(); }); }); });
+      /* Grades whatever is currently in the blanks, so a live check and a restore
+         from localStorage run the identical path. */
+      function markFadedDone() {
+        btn.disabled = true;
+        var allOk = true;
+        Array.prototype.forEach.call(blanks, function (b, i) {
+          b.disabled = true;
+          var ok = fadedOk(f, i, b.value);
+          b.classList.add(ok ? 'ok' : 'no');
+          if (!ok) allOk = false;
+        });
+        rev.classList.add('show', allOk ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = allOk ? '✓ All blanks correct' : '✗ Check the highlighted blanks';
+        return allOk;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var vals = Array.prototype.map.call(blanks, function (b) { return b.value; });
+        state.faded[fi] = { ok: markFadedDone(), vals: vals }; save(state);
+      });
+      /* Restore what the learner typed into each blank, then re-grade it. */
+      var savedF = state.faded[fi];
+      if (savedF && savedF.vals) {
+        Array.prototype.forEach.call(blanks, function (b, i) { b.value = savedF.vals[i] || ''; });
+        markFadedDone();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 4: write-it ---------- */
+  var WRITES = [
+    { task: "No iPad for this one. A friend's idea for a 12-second film is: a knight rides across three kingdoms, fights a dragon, wins a crown and comes home to a feast. Write what is wrong with it for a film this long, and rewrite it as one sentence that would fit.",
+      sol: "It is at least five events, and a 12-second film holds one small story: a character wants something, something gets in the way, and it ends. At 2 to 4 seconds a shot there is room for three to five shots, not three kingdoms.\n\nOne that fits: a knight wants a crown that sits on a high shelf, jumps for it twice and falls short, and on the third jump lands with it over his eyes.\n\nWhat matters: one want, one obstacle, one ending, and a cast small enough to animate." },
+    { task: "No iPad for this one. A 15-second film has five shots. The first four last 3 seconds, 2.5 seconds, 4 seconds and 3 seconds. Work out how long the fifth shot is, the length of every shot in frames, and the frame each shot starts on.",
+      sol: "Shot 5 is 2.5 seconds: the first four add up to 12.5, and 15 minus 12.5 is 2.5.\n\nFrames: 72, 60, 96, 72 and 60, which add up to 360, and 15 times 24 is 360.\n\nStarts: shot 1 on frame 0, shot 2 on 72, shot 3 on 132, shot 4 on 228, shot 5 on 300.\n\nWhat matters: the lengths add up to the film, seconds times 24 gives frames, and each shot starts where the one before it ends." },
+    { task: "From memory, write how you make a Drawing on the Timeline end exactly on the frame where the next shot starts.",
+      sol: "1. Drag the Playhead to the frame where the next shot starts, reading the Timecode to get it exact.\n2. Tap and hold the Playhead's line where it crosses the Drawing's bar, and tap Split content.\n3. Tap and hold the right-hand piece and tap Delete content.\n\nTrimming also works (tap the bar, tap it again for handles, drag the right edge), but it is by eye, and tapping the bar moves the Playhead.\n\nWhat matters: put the Playhead on the frame first, then split there and delete what is left over." },
+    { task: "No iPad for this one. A friend spent a week animating and colouring the first shot of their film, and only then put the other shots on the Timeline. Played through, the film turned out not to need the first shot at all. Write what they should have done, in what order, and why.",
+      sol: "They should have blocked the whole film before finishing any of it: written the idea, drawn a storyboard with a length for every shot, and put one rough drawing per shot on the Timeline as a rough cut. Watching that would have shown in a few minutes that the first shot was not needed, when cutting it cost one rough drawing.\n\nPolish comes last because it is the most expensive work, and a film can only be judged once all of it exists, however roughly.\n\nWhat matters: the whole film rough first, and nothing polished until the rough cut works." }
+  ];
+  function buildWrites() {
+    var wrap = document.getElementById('writes');
+    document.getElementById('c-writes-total').textContent = WRITES.length;
+    WRITES.forEach(function (w, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">W' + (i+1) + '</span><span class="cd">produce</span></div>' +
+        '<div class="prompt">' + esc(w.task) + '</div>' +
+        '<textarea class="code" placeholder="write your answer here, then reveal the reference and compare"></textarea>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Reveal reference solution</button></div>' +
+        '<div class="reveal"><span class="lbl">Reference answer</span>' +
+        '<pre><code>' + esc(w.sol) + '</code></pre>' +
+        '<div class="selfgrade"><span class="sg-q">After comparing yours with the reference:</span>' +
+        '<button class="btn good sm">Mine worked</button>' +
+        '<button class="btn bad sm">Needs another pass</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = state.writeText[i] || '';
+      ta.addEventListener('input', function () { state.writeText[i] = ta.value; save(state); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault();
+          var s = ta.selectionStart, en = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+        }
+      });
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var grades = el.querySelectorAll('.selfgrade .btn');
+      btn.disabled = true;
+      ta.addEventListener('input', function () { if (!rev.classList.contains('show')) btn.disabled = !ta.value.trim(); });
+      function renderMark() {
+        var done = !!state.writes[i];
+        el.classList.toggle('done', done);
+        grades[0].textContent = done ? '✓ Marked done (tap to undo)' : 'Mine worked';
+        grades[0].classList.toggle('on', done);
+      }
+      btn.addEventListener('click', function () { rev.classList.add('show'); btn.disabled = true; });
+      grades[0].addEventListener('click', function () {
+        state.writes[i] = !state.writes[i]; save(state); renderMark(); refreshCounters();
+      });
+      grades[1].addEventListener('click', function () {
+        if (state.writes[i]) { state.writes[i] = false; save(state); renderMark(); refreshCounters(); }
+        ta.focus();
+      });
+      if (state.writes[i]) { rev.classList.add('show'); btn.disabled = true; }
+      else if (ta.value.trim()) btn.disabled = false;
+      renderMark();
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 5: flashcards ----------
+     Sixteen cards, each an atom taught in Part 1 of THIS session. */
+  var CARDS = [
+    { f: "The five stages of making a short film", b: "idea, storyboard, rough cut, sound, animation and polish" },
+    { f: "Why the stages come in that order", b: "each catches problems before the next one makes them expensive to fix" },
+    { f: "Blocking", b: "a rough first pass: the main moves in place, nothing refined; done for the whole film before any shot is finished" },
+    { f: "A dependable shape for a very short story", b: "a character wants something, something gets in the way, and it ends" },
+    { f: "Thumbnails", b: "small, quick sketches for finding the film; you draw many and throw most away" },
+    { f: "A storyboard", b: "the film as a row of drawings, one panel for each shot, in order, with notes" },
+    { f: "The four questions a storyboard panel answers", b: "what is the one idea, how is it staged, what moves, how long does it last" },
+    { f: "Rough guide to shot lengths", b: "about 2 seconds for a simple shot, 3 or 4 if something has to be watched, under 1 only for a jolt" },
+    { f: "A 12-second film at 24 fps, in frames", b: "288" },
+    { f: "A rough cut, or animatic", b: "one rough still drawing for each shot on the Timeline, each held for its planned length" },
+    { f: "Trimming a piece of content", b: "tap it, tap it again for handles on its edges, and drag an edge; nothing is thrown away. To cut exactly on a frame, split it at the Playhead" },
+    { f: "Three questions to ask of a rough cut", b: "does the story read, is any shot the wrong length, is any shot not needed" },
+    { f: "A shot list", b: "one line for each shot: its length, how it will be animated, and the pieces of artwork it needs" },
+    { f: "Planning artwork for a keyframed shot", b: "each moving part on a layer of its own, exported as one PNG each, with the hidden ends of overlapping parts drawn in" },
+    { f: "Sync", b: "a sound and an action landing on the same frame" },
+    { f: "When sound goes onto the Timeline, and why", b: "any sound the action must hit goes in before the animation, so keyframes can be placed on its frame" }
+  ];
+  var pile, mastered, showingBack;
+  var fcCard = document.getElementById('flashcard'), fcText = document.getElementById('fc-text');
+  var fcSide = document.getElementById('fc-sidelbl'), fcHint = document.getElementById('fc-hint');
+  var fcControls = document.getElementById('fc-controls');
+  function initDeck() {
+    pile = CARDS.map(function (c, i) { return i; }).filter(function (i) { return !state.cards[i]; });
+    mastered = 0; for (var mk in state.cards) if (state.cards[mk]) mastered++;
+    showingBack = false;
+    document.getElementById('fc-total').textContent = CARDS.length;
+    document.getElementById('c-cards-total').textContent = CARDS.length;
+    document.getElementById('c-cards').textContent = mastered;
+    document.getElementById('fc-mastered').textContent = mastered;
+    renderCard();
+  }
+  function resetCards() { state.cards = {}; save(state); initDeck(); }
+  function renderCard() {
+    document.getElementById('fc-pile').textContent = pile.length;
+    document.getElementById('fc-mastered').textContent = mastered;
+    document.getElementById('c-cards').textContent = mastered;
+    if (pile.length === 0) {
+      fcCard.style.cursor = 'default'; fcSide.textContent = 'Deck clear';
+      fcText.innerHTML = '<span class="deck-done">All ' + CARDS.length + ' cards mastered. Use the reset button up top to run them again.</span>';
+      fcHint.textContent = ''; fcControls.style.display = 'none'; return;
+    }
+    var c = CARDS[pile[0]]; showingBack = false;
+    fcCard.style.cursor = 'pointer'; fcSide.textContent = 'Prompt · tap to flip';
+    fcText.textContent = c.f; fcHint.textContent = 'tap card to reveal the answer'; fcControls.style.display = 'none';
+  }
+  function flip() {
+    if (pile.length === 0 || showingBack) return;
+    var c = CARDS[pile[0]]; showingBack = true;
+    fcSide.textContent = 'Answer';
+    fcText.innerHTML = '<span class="fc-back">' + esc(c.b) + '</span>';
+    fcHint.textContent = 'Did you recall it?'; fcControls.style.display = 'flex';
+    if (document.activeElement === fcCard) document.getElementById('fc-got').focus();
+  }
+  fcCard.addEventListener('click', flip);
+  /* The card is a div, so Enter and Space flip it the way a click does (2026-10-17). */
+  fcCard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+  /* renderCard() hides the buttons, so a choice made from them hands focus back to the card. */
+  function backToCard(fn) { return function () { var kb = fcControls.contains(document.activeElement); fn(); if (kb) fcCard.focus(); }; }
+  document.getElementById('fc-got').addEventListener('click', backToCard(function () { if (pile.length) { state.cards[pile[0]] = true; save(state); } pile.shift(); mastered++; renderCard(); }));
+  document.getElementById('fc-review').addEventListener('click', backToCard(function () { var f = pile.shift(); pile.push(f); renderCard(); }));
+
+  /* ---------- Part 6: quiz ----------
+     Questions 1 to 4 are Session 9. Question 5 is spaced review from Session 8 and
+     question 6 from Session 7; both link out. The correct option's length rank varies
+     (check-quiz.py). Recheck after any edit. */
+  var QUIZ = [
+    { q: "Why is the whole film roughed in before any one shot is finished?",
+      o: ["Because rough drawings look better than finished ones",
+          "Because problems are cheapest to fix while the film is rough",
+          "Because a film cannot be played until every shot has a drawing in it",
+          "Because the first shot of a film always has to be animated last"],
+      c: 1,
+      e: "A film can only be judged once all of it exists, however roughly, and a problem found at the rough stage costs one rough drawing to fix. Found after polishing, it costs everything made for that shot. Rough drawings do not look better, a film with rough shots in it still plays, and no rule says which shot is animated last.",
+      part: { id: "concept-a", label: "A. The order of work" } },
+
+    { q: "The lengths written under the panels of a storyboard add up to 14 seconds, and the film has to be 12. What do you do?",
+      o: ["Leave it, and speed the whole film up when it is exported",
+          "Take two seconds off the shots where the least happens, on paper, now",
+          "Shorten every shot by exactly the same amount so that the rhythm stays even",
+          "Animate it all first and trim afterwards"],
+      c: 1,
+      e: "Fix it on paper, where a change costs nothing, by shortening the shots where the least happens. Speeding a film up changes every timing you planned. Trimming every shot equally keeps the shots that need their time too short, and an even rhythm is not a goal. Animating first and trimming after throws away finished work.",
+      part: { id: "concept-c", label: "C. The storyboard" } },
+
+    { q: "What is a rough cut made of still drawings for?",
+      o: ["Showing the finished look of the artwork before it is painted",
+          "Checking that the story reads and the lengths feel right",
+          "Saving storage space on the iPad while you work on the film",
+          "Recording the sound"],
+      c: 1,
+      e: "A rough cut plays the storyboard at its real length and rhythm, which is the only way to find out whether the story reads and whether each shot lasts the right time. It shows nothing of the finished look, it has nothing to do with storage, and sound is brought in as a file, not recorded by the cut.",
+      part: { id: "concept-d", label: "D. The rough cut" } },
+
+    { q: "Why does a sound go onto the Timeline before the shot it belongs to is animated?",
+      o: ["So the animation can be timed to land on the sound's frame",
+          "Because Dreams will not accept a sound file once a movie has any keyframes in it",
+          "Because a sound makes a shot play back more slowly, which has to be allowed for",
+          "So the sound can be trimmed to fit whatever the animation does"],
+      c: 0,
+      e: "With the sound in place, a keyframe or a drawing can be put on the very frame the sound falls on, which is sync. Nothing in the handbook limits when a sound can be brought in, and a sound does not slow a shot down. Fitting the sound to the animation afterwards is the hard way round: it is far easier to aim the picture at the sound.",
+      part: { id: "concept-f", label: "F. Sound, and timing to it" } },
+
+    { q: "From Session 8: in a pan with parallax, which layer travels the furthest across the Stage?",
+      o: ["The background, because it is the furthest away",
+          "The midground, because the character is the subject of the shot",
+          "All three move the same distance, to stay lined up",
+          "The foreground, because near things cross the view fastest"],
+      c: 3,
+      e: "The foreground. Near things cross the view faster than far things, so over the same frames the foreground moves furthest, the midground less and the background least. Moving all three the same distance is a flat slide with no depth in it.",
+      part: { ext: "anim-session-08.html#concept-e", label: "Session 8, E. A camera move without a camera: the pan" } },
+
+    { q: "From Session 7: in a walk cycle drawn on the spot, with every drawing held equally long, what does a planted foot do?",
+      o: ["It stays in one place on the canvas until it lifts",
+          "It moves forwards a little on each drawing",
+          "It moves backwards by the same amount on every drawing",
+          "It moves back quickly at first, then slows"],
+      c: 2,
+      e: "It moves back by equal amounts, like a mark on a treadmill belt, because the body is held in the middle of the picture. Staying in one place would mean the body travels instead. A planted foot never moves forwards, and uneven moves make it look as if it skates.",
+      part: { ext: "anim-session-07.html#concept-d", label: "Session 7, D. The planted foot must not slide" } }
+  ];
+  function buildQuiz() {
+    var wrap = document.getElementById('quiz'); var answered = 0, quizCorrect = 0;
+    document.getElementById('c-quiz').textContent = '0';
+    document.getElementById('c-quiz-total').textContent = QUIZ.length;
+    QUIZ.forEach(function (item, qi) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">Q' + (qi+1) + '</span><span class="cd">check</span></div>' +
+        '<div class="prompt">' + esc(item.q) + '</div><div class="opts"></div>' +
+        '<div class="reveal"><div class="verdict"></div><p class="ex"></p><p class="backlink"></p></div>';
+      var opts = el.querySelector('.opts'), rev = el.querySelector('.reveal');
+      var choices = shuffle(item.o.map(function (text, i) { return { text: text, correct: i === item.c }; }));
+      var correctIdx = 0;
+      choices.forEach(function (c, i) { if (c.correct) correctIdx = i; });
+      choices.forEach(function (choice, oi) {
+        var b = document.createElement('button'); b.className = 'opt';
+        b.innerHTML = '<span class="key">' + LETTERS[oi] + '</span><span>' + esc(choice.text) + '</span>';
+        b.addEventListener('click', function () {
+          if (el.dataset.done) return; el.dataset.done = '1'; answered++;
+          var ok = choice.correct; if (ok) quizCorrect++;
+          state.quiz[qi] = ok; save(state);
+          document.getElementById('c-quiz').textContent = quizCorrect;
+          Array.prototype.forEach.call(opts.children, function (bb, i) {
+            bb.disabled = true;
+            if (i === correctIdx) bb.classList.add('correct');
+            else if (i === oi) bb.classList.add('wrong');
+            else bb.classList.add('dim');
+          });
+          rev.classList.add('show', ok ? 'right' : 'wrong');
+          rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Answer: ' + LETTERS[correctIdx];
+          rev.querySelector('.ex').textContent = item.e;
+          if (item.part) {
+            var bl = rev.querySelector('.backlink');
+            /* Styling lives in the .pt rule, not here: an inline font-family cannot be
+               found by reading the stylesheet. */
+            if (item.part.ext) {
+              /* A spaced-review question: the concept lives in an earlier session,
+                 so this leaves the page instead of scrolling it. */
+              bl.innerHTML = '<a class="pt" href="' + item.part.ext + '" target="_blank" rel="noopener">↗ Review: ' + esc(item.part.label) + '</a>';
+            } else {
+              bl.innerHTML = '<a class="pt" href="#' + item.part.id + '">↑ Review: ' + esc(item.part.label) + '</a>';
+              bl.querySelector('a').addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(item.part.id);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }
+          if (answered === QUIZ.length) {
+            var f = document.getElementById('final');
+            f.textContent = quizCorrect >= 5
+              ? 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Solid. Do the 15-minute review with this page closed, then tick S09 on your Hub.'
+              : 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Use the review links above to revisit each miss, then reset this part and retry before moving on.';
+          }
+        });
+        opts.appendChild(b);
+      });
+      if (qi in state.quiz) { opts.children[state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0)].click(); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- per-part + whole-session reset ---------- */
+  function resetTasks() {
+    state.tasks = {}; save(state);
+    Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) { cb.checked = false; });
+    refreshCounters();
+  }
+  function resetDrills() {
+    document.getElementById('drills').innerHTML = ''; drillCorrect = {}; state.drills = {}; state.drillText = {}; save(state); buildDrills(); refreshCounters();
+  }
+  function resetArrange() {
+    state.parsons = {}; state.faded = {}; save(state);
+    document.getElementById('parsons').innerHTML = ''; document.getElementById('faded').innerHTML = '';
+    buildParsons(); buildFaded();
+  }
+  function resetWrites() {
+    state.writes = {}; state.writeText = {}; save(state);
+    document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
+  }
+  function resetQuiz() {
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; save(state); buildQuiz();
+  }
+
+  document.getElementById('reset-part-1').addEventListener('click', resetTasks);
+  document.getElementById('reset-part-2').addEventListener('click', resetDrills);
+  document.getElementById('reset-part-3').addEventListener('click', resetArrange);
+  document.getElementById('reset-part-4').addEventListener('click', resetWrites);
+  document.getElementById('reset-part-5').addEventListener('click', resetCards);
+  document.getElementById('reset-part-6').addEventListener('click', resetQuiz);
+
+  document.getElementById('reset-all').addEventListener('click', function () {
+    resetTasks(); resetDrills(); resetArrange(); resetWrites(); resetQuiz(); resetCards();
+  });
+
+  /* initial build */
+  buildDrills(); buildParsons(); buildFaded(); buildWrites(); buildQuiz(); initDeck();
+  refreshCounters();
+
+  /* ---- Export / import ALL progress (shared across the Hub and every session on this origin) ---- */
+  (function () {
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById('save-hint');
+    var xb = document.getElementById('export-btn'), ib = document.getElementById('import-btn'), sFile = document.getElementById('import-file');
+    if (xb) xb.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'learning-hub-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (sHint) sHint.textContent = 'Downloaded learning-hub-progress.json';
+    });
+    if (ib) ib.addEventListener('click', function () { sFile.click(); });
+    if (sFile) sFile.addEventListener('change', function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); } catch (e) { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        if (!data || typeof data !== 'object') { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        if (sHint) sHint.textContent = 'Imported ' + n + ' section(s). Reloading...';
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
