@@ -1,0 +1,1380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Support Sprint &middot; Session 3: Reproduce It</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127911;</text></svg>">
+<script>/* lh-theme:head */ (function () { try { var t = localStorage.getItem('lh-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {} })();</script>
+</head>
+<body>
+<style>
+  /* Palette: forest green, the same accent as this track's Hub and its landing-page card.
+     Neutrals lean slightly green. Every text token clears WCAG AA 4.5:1 on every
+     surface in BOTH modes (rule 28). Declared four times (light, the dark media
+     query, and both [data-theme] overrides): change all four together. */
+  :root {
+    color-scheme: light;
+    --bg: #F1F5F1; --surface: #FAFDFA; --surface-2: #E7EFE8; --ink: #151E18; --ink-soft: #46544B; --ink-faint: #5A685E; --border: #DBE6DD; --accent: #17703A; --accent-soft: #E3F3E8; --on-accent: #FFFFFF; --gold: #8A540C; --gold-bright: #C77F1A; --gold-soft: #FBF1DF; --good: #1A734B; --good-soft: #E4F1EA; --bad: #B3261E; --bad-soft: #FBEAE7;
+    --shadow: 0 1px 2px rgba(21,30,24,.04), 0 6px 20px rgba(21,30,24,.06);
+    --mono: "Cascadia Code", "JetBrains Mono", "SF Mono", ui-monospace, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0F1310; --surface: #151B17; --surface-2: #1D2520; --ink: #ECF3EE; --ink-soft: #ACB9B0; --ink-faint: #98A69C; --border: #263029; --accent: #7EDC9A; --accent-soft: #153A21; --on-accent: #0C2A14; --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2A2213; --good: #3FBE82; --good-soft: #12261D; --bad: #FF8A80; --bad-soft: #2C1714;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+    }
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #F1F5F1; --surface: #FAFDFA; --surface-2: #E7EFE8; --ink: #151E18; --ink-soft: #46544B; --ink-faint: #5A685E; --border: #DBE6DD; --accent: #17703A; --accent-soft: #E3F3E8; --on-accent: #FFFFFF; --gold: #8A540C; --gold-bright: #C77F1A; --gold-soft: #FBF1DF; --good: #1A734B; --good-soft: #E4F1EA; --bad: #B3261E; --bad-soft: #FBEAE7;
+    --shadow: 0 1px 2px rgba(21,30,24,.04), 0 6px 20px rgba(21,30,24,.06);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0F1310; --surface: #151B17; --surface-2: #1D2520; --ink: #ECF3EE; --ink-soft: #ACB9B0; --ink-faint: #98A69C; --border: #263029; --accent: #7EDC9A; --accent-soft: #153A21; --on-accent: #0C2A14; --gold: #E6A94B; --gold-bright: #E6A94B; --gold-soft: #2A2213; --good: #3FBE82; --good-soft: #12261D; --bad: #FF8A80; --bad-soft: #2C1714;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.35);
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+  /* Rule 15: disable programming ligatures so code shows the exact characters you
+     type. Cascadia Code leads the --mono stack and ligates // as well as != and ->,
+     and the eyebrow on the first line reads "Session NN // Level N", so this has to
+     reach everything rather than just code blocks. Both properties are INHERITED, so
+     declaring them on body covers every element, including any that take var(--mono)
+     from an inline style attribute, which no selector list can ever reach. The form
+     controls are named explicitly because browsers do not inherit font properties
+     into them. This replaced a hand-maintained selector list on 2026-09-10, after
+     that list was found stale on four tracks at once: an enumeration that has to be
+     extended by hand every time a selector takes var(--mono) will always drift. */
+  body, input, textarea, button, select
+  { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 22px 90px; }
+
+  header.hero { padding: 30px 0 24px; border-bottom: 1px solid var(--border); }
+  .topnav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .crumb { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .hublink { font-family: var(--mono); font-size: 12px; color: var(--ink-faint); text-decoration: none; border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; }
+  .hublink:hover { color: var(--accent); border-color: var(--accent); }
+  h1 { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.08; margin: 6px 0 12px; letter-spacing: -.02em; font-weight: 800; text-wrap: balance; }
+  .goal { font-size: 17px; color: var(--ink-soft); margin: 0 0 16px; max-width: 62ch; }
+  .milestone { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; color: var(--gold); background: var(--gold-soft); border-radius: 9px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--gold-bright) 30%, transparent); font-weight: 600; }
+  .milestone .flag { font-family: var(--mono); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+
+  .howto { margin-top: 22px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent); border-radius: 12px; padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start; }
+  .howto .ic { font-family: var(--mono); font-weight: 700; color: var(--accent); font-size: 16px; flex: none; }
+  .howto p { margin: 0; font-size: 14px; color: var(--ink); }
+  .howto p + p { margin-top: 9px; }
+  .howto b { color: var(--accent); }
+
+  .prog { margin-top: 18px; display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 14px; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+  .prog .p { text-align: center; }
+  .prog .p .n { font-family: var(--mono); font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .prog .p .l { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-top: 2px; }
+  .prog .reset { background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 9px; border-radius: 7px; cursor: pointer; }
+  .prog .reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .save-row { margin-top: 12px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .save-btn { background: var(--surface); border: 1px solid var(--border); color: var(--ink); font-family: var(--mono); font-size: 12px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+  .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .save-hint { font-size: 12px; color: var(--ink-faint); }
+
+  .sec { margin-top: 46px; }
+  .sec > .sh { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 6px; }
+  .sec > .sh .tag { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--on-accent); background: var(--accent); padding: 4px 9px; border-radius: 7px; letter-spacing: .04em; }
+  .sec > .sh h2 { font-size: 22px; margin: 0; letter-spacing: -.01em; }
+  .sec > .sh .part-reset { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--ink-faint); font-family: var(--mono); font-size: 10.5px; padding: 5px 10px; border-radius: 7px; cursor: pointer; letter-spacing: .03em; flex: none; }
+  .sec > .sh .part-reset:hover { color: var(--ink); border-color: var(--ink-faint); }
+  .sec > .sub { color: var(--ink-soft); margin: 0 0 20px; font-size: 14.5px; max-width: 70ch; }
+
+  .block { margin-bottom: 26px; }
+  .block h3 { font-size: 18px; margin: 0 0 8px; letter-spacing: -.01em; }
+  .block p { margin: 0 0 12px; color: var(--ink-soft); }
+  .block p b, .block li b { color: var(--ink); }
+  ul.pts { margin: 0 0 12px; padding-left: 20px; }
+  ul.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; color: var(--ink); overflow-wrap: anywhere; }
+
+  pre { margin: 0 0 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; }
+  pre code { background: none; padding: 0; font-size: 13px; line-height: 1.7; display: block; }
+  /* Rule 28, semantic half: --ink-faint is for text that is MEANT to recede.
+     .cm carries every explanatory annotation inside a transcript ("three are open",
+     "one line, wrapped here"), which the learner has to read, so it takes a
+     prose-weight token. */
+  .cm { color: var(--ink-soft); }
+  .cmd { color: var(--accent); font-weight: 700; }
+  .filebox { border: 1px solid var(--border); border-radius: 10px; margin: 0 0 12px; overflow: hidden; }
+  .filebox .fbh { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); background: var(--surface); padding: 7px 12px; border-bottom: 1px solid var(--border); }
+  .filebox pre { margin: 0; border: none; border-radius: 0; }
+
+  /* per-platform instruction rows (Windows / macOS / Linux), so a learner on any system can follow (rule 27) */
+  .shells { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .srow { display: grid; grid-template-columns: 150px 1fr; gap: 10px; padding: 9px 13px; align-items: baseline; }
+  .srow + .srow { border-top: 1px dashed var(--border); }
+  .srow .sl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); }
+  .srow code { background: none; padding: 0; font-size: 12.5px; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 620px) { .srow { grid-template-columns: 1fr; gap: 2px; } }
+
+  .fam { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin: 0 0 12px; background: var(--surface); }
+  .frow { display: grid; grid-template-columns: 62px 200px 1fr; gap: 12px; padding: 9px 13px; align-items: baseline; }
+  .frow + .frow { border-top: 1px dashed var(--border); }
+  .frow .fc { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--gold); }
+  .frow .fn { font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+  .frow .fd { font-size: 13px; color: var(--ink-soft); }
+  .frow.lbl .fc, .frow.lbl .fn, .frow.lbl .fd { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; }
+  @media (max-width: 680px) { .frow { grid-template-columns: 62px 1fr; } .frow .fd { grid-column: 1 / -1; } }
+
+  .fam.wide .frow { grid-template-columns: 190px 200px 1fr; }
+  .fam.wide .frow .fc { font-size: 12.5px; word-break: break-word; }
+  @media (max-width: 760px) { .fam.wide .frow { grid-template-columns: 1fr; gap: 3px; } }
+
+  .task { border: 1px solid color-mix(in srgb, var(--gold-bright) 35%, var(--border)); background: var(--gold-soft); border-radius: 12px; padding: 16px 18px; margin: 4px 0 6px; }
+  .task .th { display: flex; align-items: center; gap: 9px; font-weight: 700; color: var(--gold); font-size: 14px; margin-bottom: 8px; }
+  .task .th .k { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; background: color-mix(in srgb, var(--gold-bright) 22%, transparent); padding: 2px 7px; border-radius: 5px; }
+  .task p { margin: 0 0 10px; font-size: 14px; color: var(--ink); }
+  .task ol, .task ul { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink); }
+  .task li { margin-bottom: 4px; }
+  .task details { margin-top: 8px; }
+  .task summary { cursor: pointer; font-size: 13px; font-family: var(--mono); color: var(--gold); user-select: none; }
+  .task details pre { margin-top: 10px; }
+  .task .did { display: flex; align-items: center; gap: 9px; margin-top: 12px; font-size: 13.5px; cursor: pointer; color: var(--ink); font-weight: 600; user-select: none; }
+  .task .did input { width: 17px; height: 17px; accent-color: var(--good); cursor: pointer; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 15px; box-shadow: var(--shadow); }
+  .card .ch { display: flex; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+  .card .cn { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 6px; flex: none; }
+  .card .cd { font-family: var(--mono); font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--ink-faint); margin-left: auto; }
+  .card .prompt { font-size: 15.5px; font-weight: 600; margin: 2px 0 12px; }
+
+  /* the grey "before you predict" box on a predict drill */
+  .scen { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 9px; padding: 10px 12px; margin: 0 0 11px; font-size: 12.5px; color: var(--ink-soft); }
+  .scen .sch { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 6px; }
+  .scen pre { margin: 0; background: none; border: none; padding: 0; }
+  .scen pre code { font-size: 12.5px; line-height: 1.65; }
+
+  .ans-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
+  input.pred { flex: 1; min-width: 200px; font-family: var(--mono); font-size: 14px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); }
+  input.pred:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea.code { width: 100%; min-height: 120px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; padding: 12px 14px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); color: var(--ink); resize: vertical; tab-size: 4; }
+  textarea.code:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .btn { font-family: var(--sans); font-size: 13.5px; font-weight: 600; border-radius: 9px; padding: 10px 16px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); transition: background .15s, border-color .15s; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn.primary:hover { filter: brightness(1.05); }
+  .btn.primary:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+  .btn.good { border-color: var(--good); color: var(--good); }
+  .btn.bad { border-color: var(--bad); color: var(--bad); }
+  .btn.good.on { background: var(--good); color: var(--on-accent); }
+  .card.done { border-color: color-mix(in srgb, var(--good) 45%, var(--border)); }
+
+  .reveal { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 14px; display: none; }
+  .reveal.show { display: block; }
+  .reveal .verdict { font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; margin-bottom: 8px; }
+  .reveal.right .verdict { color: var(--good); }
+  .reveal.wrong .verdict { color: var(--bad); }
+  .reveal .lbl { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); display: block; margin-bottom: 4px; }
+  .reveal p { margin: 0 0 10px; font-size: 14px; color: var(--ink-soft); }
+  .reveal .selfgrade { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  /* Rule 28: this reads "After comparing yours with the reference:" and tells the learner
+     WHEN to press the two self-grade buttons, so it is an instruction, not a label. */
+  .reveal .sg-q { font-size: 13px; color: var(--ink-soft); }
+
+  /* Parsons: two side-by-side columns, the layout decided once for this whole
+     track. The longest tile here is 53 characters, just inside the ~54 that two
+     columns allow. minmax(0, 1fr) rather than 1fr so a long line cannot widen
+     its own track and push the card past the page edge. */
+  .parsons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 8px; }
+  .pcol { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px; min-height: 130px; min-width: 0; }
+  .pcol .pcl { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--ink-faint); margin-bottom: 8px; display: block; }
+  .pline { display: block; width: 100%; text-align: left; font-family: var(--mono); font-size: 13px; background: var(--surface); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; margin-bottom: 7px; cursor: pointer; color: var(--ink); white-space: pre; overflow-x: auto; }
+  .pline:hover { border-color: var(--accent); }
+  .pcol.sol .pline { border-left: 3px solid var(--accent); }
+  @media (max-width: 560px) { .parsons { grid-template-columns: minmax(0, 1fr); } }
+
+  .faded pre { position: relative; }
+  input.blank { font-family: var(--mono); font-size: 13px; width: 22ch; text-align: center; padding: 1px 4px; border: none; border-bottom: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--ink); border-radius: 3px 3px 0 0; }
+  input.blank:focus { outline: none; background: var(--accent-soft); }
+  input.blank.ok { border-color: var(--good); background: var(--good-soft); }
+  input.blank.no { border-color: var(--bad); background: var(--bad-soft); }
+
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt { text-align: left; width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--ink); border-radius: 9px; padding: 11px 14px; font-family: var(--sans); font-size: 14.5px; cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .opt .key { font-family: var(--mono); font-weight: 700; color: var(--ink-faint); flex: none; }
+  .pt { font-family: var(--mono); font-size: 11.5px; color: var(--accent); text-decoration: none; }
+  .opt:hover:not(:disabled) { border-color: var(--accent); }
+  .opt:disabled { cursor: default; }
+  .opt.correct { background: var(--good-soft); border-color: var(--good); }
+  .opt.correct .key { color: var(--good); }
+  .opt.wrong { background: var(--bad-soft); border-color: var(--bad); }
+  .opt.wrong .key { color: var(--bad); }
+  .opt.dim { opacity: .5; }
+
+  .deck { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); padding: 28px 24px; text-align: center; }
+  .flashcard { min-height: 130px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; cursor: pointer; user-select: none; }
+  .flashcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .flashcard .side-lbl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); }
+  .flashcard .fc-front { font-size: 18px; font-weight: 600; color: var(--ink); max-width: 48ch; }
+  .flashcard .fc-back { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 10px 16px; border-radius: 9px; max-width: 52ch; }
+  /* Rule 28: "tap card to reveal the answer" / "Did you recall it?" are the deck's
+     interaction instructions, which the learner has to read at least once. */
+  .flashcard .hint { font-size: 12.5px; color: var(--ink-soft); }
+  .deck-controls { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .deck-meta { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 12px; color: var(--ink-faint); font-family: var(--mono); }
+  .deck-meta b { color: var(--ink); }
+  .deck-done { font-size: 15px; color: var(--good); font-weight: 600; }
+
+  .finalmsg { margin-top: 12px; font-size: 14px; color: var(--ink-soft); }
+  .note { font-size: 13px; color: var(--ink-soft); background: var(--surface-2); border-radius: 9px; padding: 10px 14px; margin-bottom: 16px; border: 1px dashed var(--border); }
+  .note b { color: var(--ink); }
+  details.note summary { cursor: pointer; }
+  details.note p { margin: 10px 0; }
+  details.note pre { background: var(--surface); }
+  /* Rule 28, semantic half: the footer holds the 15-minute review assignment,
+     which is an instruction, not a receding label. Prose-weight token. */
+  footer { margin-top: 52px; padding-top: 22px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 13px; }
+  footer b { color: var(--ink); }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  @media (max-width: 600px) {
+    .prog { grid-template-columns: repeat(2, 1fr); }
+    .prog .reset { grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  .note .nk { display: block; font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .note pre { margin: 8px 0; background: var(--surface); }
+  .sel-hint { font-size: 13px; color: var(--ink-soft); }
+  /* ---- This track's own components. Tokens only, all prose-weight where the
+     learner has to read them (rule 28). ---- */
+  /* a spreadsheet as it looks on screen: column letters across the top, row numbers down the side */
+  .sheetwrap { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  table.sheet { border-collapse: collapse; width: 100%; font-size: 13px; }
+  table.sheet th, table.sheet td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; white-space: nowrap; }
+  table.sheet tr > :first-child { border-left: none; } table.sheet tr > :last-child { border-right: none; }
+  table.sheet tr:first-child > * { border-top: none; } table.sheet tr:last-child > * { border-bottom: none; }
+  table.sheet th { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ink-faint); background: var(--surface-2); text-align: center; }
+  table.sheet td { color: var(--ink-soft); }
+  table.sheet td.h { color: var(--ink); font-weight: 700; }
+  table.sheet td.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  table.sheet td.f { font-family: var(--mono); color: var(--accent); font-weight: 600; }
+  table.sheet td.gap { text-align: center; color: var(--ink-faint); }
+  /* an ordinary comparison table (roles, lifecycle stages) */
+  table.gt { border-collapse: collapse; width: 100%; font-size: 13.5px; min-width: 560px; }
+  table.gt th { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 600; text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+  table.gt td { padding: 9px 12px; color: var(--ink-soft); vertical-align: top; border-top: 1px dashed var(--border); }
+  table.gt tr:first-child + tr td, table.gt tbody tr:first-child td { border-top: none; }
+  table.gt td:first-child { color: var(--ink); font-weight: 700; }
+  table.gt tr.you td { background: var(--accent-soft); color: var(--ink); }
+  /* the lifecycle strip: four stages left to right */
+  .stages { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .stage { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  .stage.you { border-color: var(--accent); background: var(--accent-soft); }
+  .stage .sn { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--accent); }
+  .stage .sd { font-size: 12.5px; color: var(--ink-soft); margin-top: 3px; }
+  @media (max-width: 620px) { .stages { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  /* a formula set apart from the prose */
+  .formula { font-family: var(--mono); font-size: 13.5px; color: var(--ink); background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 8px; padding: 11px 14px; margin: 0 0 12px; overflow-wrap: anywhere; }
+  .block a, .task a, .note a { color: var(--accent); }
+  .block ol.pts { margin: 0 0 12px; padding-left: 22px; }
+  .block ol.pts li { margin-bottom: 5px; color: var(--ink-soft); }
+  /* a drill's scenario is prose or a small table, so it wraps instead of scrolling */
+  .scen pre code { white-space: pre-wrap; }
+  .task details p { margin: 10px 0 0; }
+  /* the queue block holds real tab characters and very long lines: it scrolls inside its own box */
+  #lab-block { tab-size: 4; max-height: 230px; overflow: auto; }
+  #lab-block code { font-size: 12px; white-space: pre; }
+  /* a ticket as the agent sees it: who and when on top, the customer's own words below */
+  .ticket { border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--surface); padding: 12px 14px; margin: 0 0 12px; }
+  .ticket .tm { font-family: var(--mono); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
+  .ticket .tf { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+  .ticket .ts { font-size: 14.5px; font-weight: 700; color: var(--ink); margin-top: 6px; }
+  .ticket .tb { font-size: 14px; color: var(--ink); margin-top: 6px; }
+  /* a reply an agent sends. The label carries weak/better in words, so it never depends on the border alone */
+  .reply { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 12px 14px; margin: 0 0 12px; }
+  .reply.weak { border-style: dashed; }
+  .reply .rl { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 6px; }
+  .reply .rb { font-size: 14px; color: var(--ink); }
+  .task .ticket, .task .reply { background: var(--surface); }
+  /* lh-theme:css:start  site-only theme toggle, from tools/learning-hub-hosting/theme-toggle.snippet.html */
+  .theme-toggle { font-family: var(--mono); font-size: 12px; line-height: inherit; color: var(--ink-soft); background: var(--surface); border: 1px solid var(--border); padding: 5px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  .theme-toggle:hover, .theme-toggle:focus-visible { color: var(--ink); border-color: var(--accent); }
+  .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topnav .theme-toggle { margin-left: auto; margin-right: 8px; flex: none; }
+  .topnav .theme-toggle ~ .hublink { flex: none; white-space: nowrap; }
+  .theme-slot { position: relative; height: 0; }
+  .theme-slot .theme-toggle { position: absolute; top: -6px; right: 0; }
+  .theme-slot:has(~ .trackback) .theme-toggle { top: -1px; }
+  /* lh-theme:css:end */
+</style>
+<div class="wrap">
+  <header class="hero">
+    <div class="topnav">
+      <div class="crumb">Session 03 // Level 2 &middot; Troubleshooting Without Code</div>
+      <!-- lh-theme:toggle:start -->
+      <button type="button" class="theme-toggle" id="theme-toggle">Dark theme</button>
+      <script>
+        /* lh-theme:toggle  one site-wide key; stored only when it differs from the OS */
+        (function () {
+          var KEY = 'lh-theme', root = document.documentElement, btn = document.getElementById('theme-toggle');
+          if (!btn || !root) return;
+          var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null, mem = null;
+          function system() { return mq && mq.matches ? 'dark' : 'light'; }
+          function chosen() {
+            try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return mem; }
+          }
+          function choose(t) {
+            mem = t;
+            try { if (t) localStorage.setItem(KEY, t); else localStorage.removeItem(KEY); } catch (e) {}
+          }
+          function render() {
+            var c = chosen(), now = c || system(), next = now === 'dark' ? 'light' : 'dark';
+            if (c) root.setAttribute('data-theme', c); else root.removeAttribute('data-theme');
+            btn.textContent = next === 'dark' ? 'Dark theme' : 'Light theme';
+            btn.setAttribute('aria-label', 'Switch to the ' + next + ' theme. Showing the ' + now + ' theme, ' + (c ? 'your saved choice.' : 'following your system.'));
+          }
+          btn.addEventListener('click', function () {
+            var next = (chosen() || system()) === 'dark' ? 'light' : 'dark';
+            choose(next === system() ? null : next);
+            render();
+          });
+          if (mq) { if (mq.addEventListener) mq.addEventListener('change', render); else if (mq.addListener) mq.addListener(render); }
+          if (window.addEventListener) window.addEventListener('storage', function (e) { if (!e.key || e.key === KEY) render(); });
+          render();
+        })();
+      </script>
+      <!-- lh-theme:toggle:end -->
+      <a class="hublink" href="sup-hub.html" target="_blank" rel="noopener">&#8617; Hub</a>
+    </div>
+    <h1>Reproduce It</h1>
+    <p class="goal">Today you stop looking at a problem and start making it happen. You take the payroll ticket from your queue into a test account, write steps a stranger could follow, say what should have happened against what did, and change one thing at a time until you know exactly which shifts go wrong. You also meet a problem you cannot make happen, and learn what to write down when that is the result.</p>
+    <span class="milestone"><span class="flag">Milestone</span> Write steps to reproduce for one ticket, with the expected and the actual result.</span>
+
+    <div class="howto">
+      <span class="ic">SUP</span>
+      <div>
+        <p><b>Keep your spreadsheet and your document open beside this page.</b> You cannot run Shiftlark, so this page tells you what each run showed. The thinking is yours: you work out what each run should show, write down your prediction, and only then open the result. A prediction you skip is the part of the session you did not do. Part 1 takes a little over an hour.</p>
+        <p><b>You need the two files from Session 1.</b> Today adds one tab to <b>Shiftlark queue</b>, called Repro 3106, and a few headings to your <b>Support notebook</b>. Everything is invented, so every guess is safe to get wrong.</p>
+      </div>
+    </div>
+
+    <div class="prog">
+      <div class="p"><div class="n"><span id="c-tasks">0</span>/7</div><div class="l">Hands-on done</div></div>
+      <div class="p"><div class="n"><span id="c-drills">0</span>/<span id="c-drills-total">12</span></div><div class="l">Drills correct</div></div>
+      <div class="p"><div class="n"><span id="c-cards">0</span>/<span id="c-cards-total">15</span></div><div class="l">Cards mastered</div></div>
+      <div class="p"><div class="n"><span id="c-writes">0</span>/<span id="c-writes-total">4</span></div><div class="l">Write-its done</div></div>
+      <div class="p"><div class="n"><span id="c-quiz">0</span>/<span id="c-quiz-total">6</span></div><div class="l">Quiz correct</div></div>
+      <button class="reset" id="reset-all">reset</button>
+    </div>
+    <div class="save-row">
+      <button class="save-btn" id="export-btn">Export progress (download)</button>
+      <button class="save-btn" id="import-btn">Import progress (file)</button>
+      <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+      <span class="save-hint" id="save-hint">Save or load a progress file (covers the whole sprint).</span>
+    </div>
+  </header>
+
+  <!-- ============ PART 1: LEARN & DO ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 1</span><h2>Learn &amp; Do</h2><button class="part-reset" id="reset-part-1">&#8635; reset part</button></div>
+    <p class="sub">Short concept, then immediately your turn, in your own files. Tick each box once you have done the task, not just read it.</p>
+
+    <div class="note"><b>Where things stand.</b> It is Monday, 10:30 am. Dee (3103) and Rosa (3098) have had their replies, at 10:10 am and 10:25 am. Next in the order you set in Session 2 is 3106: Anita Desai at Plumtree Care Homes, whose timesheet export shows 2 hours for a 10 pm to 6 am shift. Your first reply said you had seen the same thing in her account, did not know the cause yet, and would write to her by 3 pm today. She answered it at 10:05 am: &ldquo;Thank you. For what it is worth, the week before was fine. I exported that one on the Monday before last and paid from it, and every night shift showed 8.&rdquo; She runs payroll on Wednesday morning. This session also uses 3105: Jess Tran at Ironbark Gyms, whose phone no longer alerts her when her shifts change. Shiftlark and everyone named here are invented.</div>
+
+    <div class="block" id="concept-a">
+      <h3>A. Why reproduce</h3>
+      <p>So far you have only <i>looked</i>. This morning you opened Plumtree&rsquo;s export in the <b>account view</b> (Session 2: a support agent&rsquo;s read-only window into a customer&rsquo;s account) and saw what Anita sees: 2 hours where 8 should be. That confirmed her report. It did not tell you which shifts go wrong, whether it happens only at Plumtree, or what sets it off. Looking shows what has already happened. To find out what <i>would</i> happen, you have to try things.</p>
+      <p>To <b>reproduce</b> a problem is to make it happen yourself, on demand, in a test account. A <b>test account</b> is a pretend customer kept for exactly this. Shiftlark&rsquo;s is a made-up company called <b>Larkfield Test Co</b>. In it you can do anything a customer&rsquo;s manager can, and nothing in it is real, so nothing you do there can hurt anyone. &ldquo;On demand&rdquo; means you can make the problem happen again whenever you choose, and not just once by luck.</p>
+      <p>A problem you can make happen is half solved, for four reasons:</p>
+      <ol class="pts">
+        <li><b>It takes the customer&rsquo;s own setup out of the question.</b> If it happens in an account with nothing of Plumtree&rsquo;s in it, it is not something particular to Plumtree.</li>
+        <li><b>You can experiment.</b> Change one detail, run it again and watch, without sending Anita a single question.</li>
+        <li><b>Somebody else can see it.</b> A <b>bug</b> is a fault in the product: it does not do what it was built to do. Only engineers can fix one, and they fix what they can watch going wrong. The programmer Simon Tatham put it this way: &ldquo;the aim of a bug report is to enable the programmer to see the program failing in front of them.&rdquo;</li>
+        <li><b>You can tell when it is fixed.</b> The steps that make it happen today will show, after a fix, that it no longer does.</li>
+      </ol>
+      <p>One rule goes with it: <b>never test in a customer&rsquo;s account.</b> Looking is fine anywhere. Testing means changing something to see what happens. In a customer&rsquo;s account, a pretend shift lands in a real payroll file, and a pretend change can alert a real person&rsquo;s phone. At Shiftlark the read-only account view stops you. Many help desks do not, so hold it as a habit and not as a setting. Do not avoid the rule by asking the customer to run experiments you could run yourself: each one costs them a turn and still puts pretend data in their records. If a test in the customer&rsquo;s own account ever looks like the only way forward, take it to your team lead (Session 2: the person who runs the team day to day).</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Look, test, or never?</div>
+        <ol>
+          <li>In your <b>Support notebook</b>, type the heading <code>Repro 3106</code>, and under it three labels: Look (fine in Plumtree&rsquo;s account), Test (Larkfield Test Co only), Never.</li>
+          <li>Put each of these six actions under one label:<br>a. Open Plumtree&rsquo;s export for last week and read the night shifts.<br>b. Add a 10 pm to 6 am shift for a made-up staff member in Larkfield Test Co, and export it.<br>c. Change one of Plumtree&rsquo;s real night shifts so that it ends at midnight, to see what the export does.<br>d. Open Plumtree&rsquo;s Timesheet screen (the screen that lists the hours each person worked) and compare its hours with the export.<br>e. Ask Anita to add a pretend shift for one of her staff and send you the export.<br>f. Change the times on the made-up shift in Larkfield Test Co and export again.</li>
+          <li>Add one line: two things you want to know about this problem that looking in Plumtree&rsquo;s account cannot tell you.</li>
+        </ol>
+        <details><summary>Hint</summary><p>For each action ask two questions. Does it change anything? If it does, whose records does it change?</p></details>
+        <details><summary>One good answer</summary><p><b>Look:</b> a and d. Neither changes anything.<br><b>Test:</b> b and f. Both change things, in an account where nothing is real.<br><b>Never:</b> c and e. Both put a pretend shift into the hours Plumtree pays people from. The account view would refuse c. Nothing would refuse e except you, and e spends one of Anita&rsquo;s turns on something you can do yourself.</p><p><b>What looking cannot tell me:</b> whether it happens outside Plumtree, and which shifts it happens to (only 10 pm to 6 am, or others). Yours may differ: good ones can be answered by trying something.</p></details>
+        <label class="did"><input type="checkbox" data-task="1"> My notebook sorts the six actions and names two things I want to find out</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-b">
+      <h3>B. Steps a stranger could follow</h3>
+      <p><b>Steps to reproduce</b> are the instructions that make the problem happen: what to do, in order, so that somebody who has never seen the ticket gets the same result on the first try. That somebody may be a colleague, an engineer, or you on the day a fix needs checking, and none of them can ask what you meant. Here is what an agent in a hurry writes:</p>
+      <div class="reply weak">
+        <div class="rl">Weak steps</div>
+        <div class="rb">Go to timesheets in the test account, add a night shift and export it. The hours come out wrong.</div>
+      </div>
+      <p>Try to follow it. Which screen, and which week? Whose shift? A night shift from when until when? (Hold on to that question: section D shows how much it matters.) Wrong how? The writer knows all of it, and none of it is on the page. Steps a stranger could follow have four marks:</p>
+      <ul class="pts">
+        <li><b>Numbered.</b> One line to a step, in order, so that &ldquo;it went differently at step 6&rdquo; means something.</li>
+        <li><b>A stated starting point.</b> The line before step 1: which account, which screen, and what is on it.</li>
+        <li><b>One action each.</b> &ldquo;Add a shift, save it and export&rdquo; is three actions. When the result is odd, nobody can say which one did it.</li>
+        <li><b>Exact names and values.</b> The words on the button as the screen spells them, and the value as you typed it. &ldquo;A night shift&rdquo; is a description. &ldquo;Start: 10:00 pm&rdquo; is a value.</li>
+      </ul>
+      <p>Do not start with the shift that fails. A <b>run</b> is one pass through the steps with one set of values, and the first run should be one you expect to work. A run where everything comes out right, kept to compare the others against, is a <b>baseline</b>. It shows that your way of making and exporting a shift is sound, so when a later run goes wrong you know it is the shift and not you. Anita says day shifts look right, so run A is a day shift, 9 am to 5 pm.</p>
+      <p><b>What you did for run A.</b> You logged in to Larkfield Test Co as a manager and opened the Timesheet screen. It shows one week at a time, with one line for each shift a person worked. A line is called an entry. A manager can add an entry by hand with <b>Add entry</b>, which asks for four things, <b>Staff member</b>, <b>Day</b>, <b>Start</b> and <b>End</b>, and has a <b>Save</b> button. <b>Export</b>, at the top right, saves the week on screen as a spreadsheet file with the same lines in it. You had last week on screen. For a test staff member called Robin Vale, who had no entries that week, you added Wednesday, 9:00 am to 5:00 pm, saved it, exported, and opened the file. Here is how the better version starts:</p>
+      <div class="reply">
+        <div class="rl">Better steps (the start)</div>
+        <div class="rb">Starting point: logged in to Larkfield Test Co as a manager, on the Timesheet screen. The week on screen is last week. Robin Vale has no entries in it.<br>1. Choose Add entry.<br>2. In Staff member, choose Robin Vale.</div>
+      </div>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Finish the steps for run A</div>
+        <ol>
+          <li>In your <b>Support notebook</b>, type the heading <code>Steps: run A</code>. Copy the starting point and steps 1 and 2 from the box above.</li>
+          <li>Write the rest, from step 3 to the last thing you did, using only the paragraph &ldquo;What you did for run A&rdquo;. One action to a step, with the exact name and the exact value in each.</li>
+          <li>Read each step as a stranger would: could I do this with nothing but this line?</li>
+        </ol>
+        <details><summary>Hint</summary><p>Count the things the form asks for, and give each its own step. Saving, exporting and opening the file are three more actions, not one.</p></details>
+        <details><summary>One good answer</summary><p>3. In Day, choose Wednesday.<br>4. In Start, type 9:00 am.<br>5. In End, type 5:00 pm.<br>6. Choose Save.<br>7. Choose Export, at the top right.<br>8. Open the file that is saved.</p><p>The file from run A has five columns, Staff member, Day, Start, End and Hours, and one line under them: Robin Vale, Wed, 9:00 am, 5:00 pm, 8.</p>
+        <p>Yours may split a step differently. Check three things: a number on every step; no step with &ldquo;and&rdquo; joining two actions; and Wednesday, 9:00 am and 5:00 pm all written out. What the file shows is not a step: it is the result, and section C gives it its own line.</p></details>
+        <label class="did"><input type="checkbox" data-task="2"> My notebook has numbered steps for run A, from a stated starting point</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-c">
+      <h3>C. Expected against actual</h3>
+      <p>Steps say what you did. They do not say what the problem is. That takes two more lines. The <b>expected result</b> is what should have happened. The <b>actual result</b> is what did. The problem is the gap between them. (Mozilla&rsquo;s Bug Writing Guidelines ask for these same labels in a bug report. Your own engineers may word them a little differently, so ask.) Suppose a 9 am to 5 pm shift had come out of some export as 5 hours:</p>
+      <div class="sheetwrap"><table class="gt">
+        <tr><th>Weak</th><th>Better</th><th>Why</th></tr>
+        <tr><td>Expected: the correct hours</td><td>Expected: Hours shows 8</td><td>A number can be checked. &ldquo;Correct&rdquo; cannot</td></tr>
+        <tr><td>Actual: wrong hours</td><td>Actual: Hours shows 5</td><td>The exact wrong value is a clue to what went wrong. &ldquo;Wrong&rdquo; throws the clue away</td></tr>
+        <tr><td>(nothing more)</td><td>9 am to 5 pm is 8 hours</td><td>It says where the expectation comes from</td></tr>
+      </table></div>
+      <p><b>Say where the expectation comes from.</b> &ldquo;It should be 8&rdquo; is only a claim. A reader with nothing else cannot tell a fault in the product from a misunderstanding of it. An expectation can come from four places:</p>
+      <ul class="pts">
+        <li><b>The product says so itself.</b> Another screen, or a help article, shows the right value.</li>
+        <li><b>Plain fact or arithmetic.</b> 9 am to 5 pm is 8 hours on any clock.</li>
+        <li><b>It did this before.</b> The same action gave the right result last month.</li>
+        <li><b>The customer expects it.</b> Worth recording, as theirs: &ldquo;Anita expects 8&rdquo;. Alone it is the weakest of the four, because an expectation the product never promised is a wish for something new, not a fault.</li>
+      </ul>
+      <p>To work out the hours of a shift that passes midnight, count it in two pieces: from the start to midnight, then from midnight to the end. Do this for every run, before you look at its result.</p>
+      <p><b>Run B is Anita&rsquo;s shift.</b> On the Timesheet screen you chose Robin Vale&rsquo;s entry, chose <b>Edit</b>, changed Start to 10:00 pm and End to 6:00 am, and chose Save. (An End earlier than the Start is taken to be on the next day: the entry now reads Wed 10:00 pm to Thu 6:00 am.) Then you exported again. There are two places to read the hours for this entry: the Timesheet screen, and the file.</p>
+      <p>You will record every run in a new <b>tab</b>, a second sheet inside the same spreadsheet file. Press the <b>+</b> at the bottom left, beside the existing sheet&rsquo;s name (Google Sheets, Excel), or choose Sheet, then Insert Sheet at End (LibreOffice Calc). Right-click the new tab&rsquo;s name, choose Rename, and call it <code>Repro 3106</code>. If your program has no tabs, use a second spreadsheet file with that name.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Record runs A and B, and predict before you look</div>
+        <ol>
+          <li>Create the tab <b>Repro 3106</b>. In row 1, type these eight column names, from A1 to H1: <code>Run</code>, <code>Start</code>, <code>End</code>, <code>What changed</code>, <code>Expected</code>, <code>Screen shows</code>, <code>Export shows</code>, <code>Short by</code>.</li>
+          <li>Row 2 is run A: <code>A</code>, <code>9 am</code>, <code>5 pm</code>, <code>baseline</code>, then 8, 8 and 8. In H2 type the formula <code>=E2-G2</code>, which takes the export&rsquo;s hours away from the expected hours. It should show 0. (If your spreadsheet redisplays 9 am as 9:00 AM, that is fine: nothing here calculates from the times.)</li>
+          <li>Row 3 is run B. Type <code>B</code>, <code>10 pm</code>, <code>6 am</code>, and under What changed, <code>Start and End, to Anita&rsquo;s shift</code>. Work out Expected yourself, in two pieces, and type it in E3.</li>
+          <li>Before you open the result, write two lines in your notebook under <code>Run B</code>: the number you expect on the Timesheet screen and the number you expect in the file, and what it would mean if both showed 2.</li>
+          <li>Open the result, fill in F3 and G3, and type <code>=E3-G3</code> in H3.</li>
+          <li>Under <code>Run B</code>, write the Expected and Actual lines, with where the expectation comes from.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Anita&rsquo;s message tells you what one of the two places showed her. It says nothing about the other. Think about what each place is: one is the entry, and one is a copy made from it.</p></details>
+        <details><summary>Result of run B</summary><p>The Timesheet screen shows <b>8</b> hours for the entry. The exported file shows <b>2</b>. You chose Export a second time, to see whether it happens every time, and the file showed 2 again. You have reproduced it: Anita&rsquo;s shift, in an account that has nothing of Plumtree&rsquo;s in it, every time you ask.</p><p>Your row 3 should read: B, 10 pm, 6 am, Start and End to Anita&rsquo;s shift, 8, 8, 2, and Short by 6. Keep the exact wrong value in mind. It is 2, not 0 and not 80.</p><p>Then you made look d from section A: Plumtree&rsquo;s own Timesheet screen shows 8 for every one of last week&rsquo;s night shifts. Her hours are safe, and she has somewhere to read the right ones.</p></details>
+        <details><summary>One good answer</summary><p><b>Before looking:</b> I expect 8 on the screen and, going by Anita&rsquo;s report, 2 in the file. If the screen showed 2 as well, the entry itself would be wrong. If only the file shows 2, the entry is right and the fault is in making the file.</p><p><b>Expected:</b> the Hours column in the file shows 8. 10 pm to 6 am is 8 hours (2 before midnight and 6 after), and the Timesheet screen shows 8 for the same entry.<br><b>Actual:</b> the Hours column in the file shows 2.</p></details>
+        <label class="did"><input type="checkbox" data-task="3"> My tab has runs A and B, and my notebook has the Expected and Actual lines for run B</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-d">
+      <h3>D. Change one thing at a time</h3>
+      <p>You can now make the problem happen. You do not yet know what sets it off. Runs A and B differ in several ways at once: B starts later, ends the next morning, and passes midnight on the way. At least two explanations fit both runs:</p>
+      <ul class="pts">
+        <li><b>Midnight cut.</b> The export counts nothing after midnight. Run B has 2 hours before midnight, so it shows 2.</li>
+        <li><b>Flat loss.</b> The export takes 6 hours off any shift that runs overnight. Run B is 8 hours, less 6, so it shows 2.</li>
+      </ul>
+      <p>Both are guesses, and a well-chosen run settles what an argument cannot. The thing you change between one run and the next is the <b>variable</b>. The rule: change one variable, and keep everything else the same. Here the account, the staff member, the day, the entry and the way of exporting all stay put. Suppose you tried the next shift on a different staff member and it came out short. You could not say whether the times did it or the person.</p>
+      <p>A variable is one field where you can manage it: run D below changes End and nothing else. Sometimes two fields have to move together. To slide a whole shift an hour later you must change Start and End, and it still counts as one variable, <i>where the shift sits against midnight</i>, as long as you hold its length the same and say so. Runs E and F are that kind. What never counts is two unrelated things at once, such as the times and the person.</p>
+      <p>And <b>write down every run</b> as you make it, including the runs where nothing goes wrong. By the fourth run memory has blended them, and a run that works is half of every comparison.</p>
+      <p>One more habit. Runs A and B are far apart, so comparing them proves little. Look for a run that <i>works</i> as close as you can get to the one that fails, then change one thing from there. Run C is a fresh starting place of that kind: 6 pm to midnight (on the form, End 12:00 am), late in the evening, stopping exactly at midnight.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Four runs, each predicted first</div>
+        <p>Every run is made the way run B was: choose Robin Vale&rsquo;s entry, choose Edit, change the times, Save, Export. For each, work out Expected yourself, write your prediction in your notebook under <code>Predictions</code>, and only then open the result and type the run that was made into its row of <b>Repro 3106</b>. The Timesheet screen showed the expected hours on every run, so column F always matches column E.</p>
+        <ol>
+          <li><b>Run C, 6 pm to midnight</b> (row 4). What does each explanation say the export will show?
+            <details><summary>Result of run C</summary><p>The export shows <b>6</b>, which is what was expected. Both explanations said 6, because the shift does not go past midnight, so neither is ruled out. You now have a working run right at the edge.</p></details></li>
+          <li><b>Choose run D</b> (row 5). You may change one field of run C. Which field, and to what, would make the two explanations disagree? Write it down, with the number each one predicts.
+            <details><summary>Run D and its result</summary><p>Change <b>End</b> to a time after midnight. Any such time separates the two except 6 am, where both predict 6 (work out why). If you chose 2 am, midnight cut predicts 6 and flat loss predicts 2, and your run is as good as this one. Changing Start instead keeps the shift this side of midnight, so the two would still agree.</p><p>The run made was 6 pm to 1 am, the smallest step past midnight. Expected: 7. Midnight cut predicts 6. Flat loss predicts 1. The export shows <b>6</b>. Flat loss is out. One hour past midnight, one hour missing.</p></details></li>
+          <li><b>Run E, 11 pm to 7 am</b> (row 6). This is Anita&rsquo;s shift slid one hour later, still 8 hours long. What does midnight cut predict?
+            <details><summary>Result of run E</summary><p>It predicts 1, and the export shows <b>1</b>. A prediction written first and then seen to come true is worth far more than an explanation fitted afterwards. The 2 in Anita&rsquo;s file was never a fixed number: it was the hours before midnight.</p></details></li>
+          <li><b>Try to prove it wrong: run F</b> (row 7). Midnight cut, as worded, says the export counts nothing after midnight. What kind of shift would test that hardest? Decide, predict, then open.
+            <details><summary>Run F and its result</summary><p>A shift with no hours before midnight at all. Any shift that begins at or after midnight is a sound choice. The run made was Anita&rsquo;s shift slid two hours later, midnight to 8 am: the entry reads Wed 12:00 am to Wed 8:00 am, the first hours of Wednesday. As worded, midnight cut predicts 0. The export shows <b>8</b>, which is right. So hours after midnight are not lost in themselves: a shift that begins at midnight is counted in full. The explanation was too wide, and the run that could have proved it wrong made it exact. A later start, such as 1 am to 9 am, was not run: note it as one still worth making.</p></details></li>
+          <li>Give rows 4 to 7 the Short by formula (<code>=E4-G4</code> and so on), then compare your tab with the one below.</li>
+        </ol>
+        <details><summary>Hint</summary><p>For run D, read the two explanations again. One cares where midnight falls inside the shift. The other cares only that the shift runs overnight. Look for a change that makes their two numbers differ.</p></details>
+        <details><summary>Check your tab</summary>
+        <p>Rows 2 to 7, as run, shift, then Expected, Screen shows, Export shows and Short by:<br>A, 9 am to 5 pm: 8, 8, 8, 0<br>B, 10 pm to 6 am: 8, 8, 2, 6<br>C, 6 pm to midnight: 6, 6, 6, 0<br>D, 6 pm to 1 am: 7, 7, 6, 1<br>E, 11 pm to 7 am: 8, 8, 1, 7<br>F, midnight to 8 am: 8, 8, 8, 0</p><p>These are the runs that were made, so rows 5 and 7 hold these times even if you chose differently. Under What changed, run D should say End only, and runs E and F that Start and End both moved while the length stayed the same. Check that column H reads 0, 6, 0, 1, 7, 0 from the top.</p></details>
+        <label class="did"><input type="checkbox" data-task="4"> My tab has six runs, and I wrote a prediction for C, D, E and F before opening each</label>
+      </div>
+      <p>Six runs, and one conclusion, stated no wider than the runs support:</p>
+      <div class="formula">The timesheet export counts only the hours before midnight on a shift that crosses midnight. The Timesheet screen shows the right hours every time.</div>
+      <p>A shift crosses midnight when it starts on one day and is still running as the next day begins. Notice what the conclusion leaves out. It does not say why: that is for the engineers to find. And it does not say &ldquo;night shifts are broken&rdquo;, as the weak steps in section B did: run F is worked through the night, and it exports correctly.</p>
+      <p><b>What changed?</b> That was Session 2&rsquo;s fourth scoping question (the questions that find the edges of a problem), and Anita&rsquo;s 10:05 am message hands you half the answer: the week before last, exported on the Monday before last, showed 8 on every night shift. Shiftlark released an update to the product last Tuesday, the day after. So you take one more look: in Plumtree&rsquo;s account you export that same earlier week today, and every night shift in it shows 2. Same week, same shifts: 8 before the update, by Anita&rsquo;s report, and 2 after it. That points to the export having changed, not the hours. This is section C&rsquo;s third source, &ldquo;it did this before&rdquo;. Record it honestly: you saw the 2, and the 8 is her report of a file you have not seen.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> How big is it?</div>
+        <p><b>What you found, by looking.</b> Plumtree has 3 care homes. Each has 2 night staff on every night of the week, and every night shift is 10 pm to 6 am. In last week&rsquo;s export, every one of them shows 2 hours.</p>
+        <ol>
+          <li>In <b>Repro 3106</b>, type <code>Night shifts last week</code> in A9. In B9 type <code>=3*2*7</code>, which multiplies the homes, the night staff at each and the nights in a week (<code>*</code> means multiply).</li>
+          <li>Type <code>Hours short on each</code> in A10. In B10 type the number of hours the export drops from one 10 pm to 6 am shift, which your tab already holds.</li>
+          <li>Type <code>Hours short in all</code> in A11, and in B11 the formula <code>=B9*B10</code>.</li>
+          <li>In your notebook, under <code>Repro 3106</code>, write three sentences: what the export does, how much of Plumtree&rsquo;s last week it touches, and who else it could touch.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The hours short on a 10 pm to 6 am shift are in column H, on the row for the run that used Anita&rsquo;s exact times. For the third sentence, go back to the first of the four reasons in section A.</p></details>
+        <details><summary>One good answer</summary><p>B9 shows <b>42</b>, B10 is <b>6</b>, and B11 shows <b>252</b>.</p><p>The timesheet export counts only the hours before midnight on a shift that crosses midnight, while the Timesheet screen shows the right hours. At Plumtree that is all 42 night shifts last week, each 6 hours short, 252 hours short in all. It happened in an account with nothing of Plumtree&rsquo;s in it, so any customer who exports a week with a shift across midnight could get short hours. I cannot count those customers from here, and my team lead needs to hear that.</p><p>Put another way: 42 shifts of 8 hours are 336 hours worked, and the file shows 84 of them. 42 is also the length of the list you promised Anita if no fix arrives in time.</p></details>
+        <label class="did"><input type="checkbox" data-task="5"> My tab shows 42 and 252, and my notebook says what the export does, how big it is and who else it could touch</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-e">
+      <h3>E. When you cannot reproduce it</h3>
+      <p>It is 10:50 am. At 10:40 am you sent Jess (3105) your scoping questions, and while she answers you try her problem as well. Her message says her phone stopped alerting her when her shifts change, that it is an Android phone, and that the app says version 5.2.0 (the number that says which release of the app is installed). An alert, also called a notification, is the message the app pushes to a phone.</p>
+      <p><b>What you did.</b> Support shares two test phones, an iPhone and an Android phone. The Android one is out with a colleague until Tuesday, so you used the iPhone. Its Shiftlark app is version 5.2.0, and alerts are allowed in the phone&rsquo;s settings. You logged the app in as Robin Vale. Then, on your computer, as the manager in Larkfield Test Co, you opened this week&rsquo;s published schedule (Session 1: one that staff can see), moved Robin Vale&rsquo;s Thursday shift from 9 am to 5 pm to 10 am to 6 pm, and saved. The iPhone buzzed and showed the alert. You could not reproduce it. Here is the <b>internal note</b> (Session 1: a comment on the ticket that only your own company can see) that gets written at this point far too often:</p>
+      <div class="reply weak">
+        <div class="rl">Weak internal note</div>
+        <div class="rb">Tested, works fine on our side. Cannot reproduce. Customer to check her phone settings.</div>
+      </div>
+      <p>&ldquo;Works fine&rdquo; claims more than one run on one phone can show. It hands the problem back to a customer who has already said she checked her settings and reinstalled the app. And it does not say what was tested, so the next agent will test it again.</p>
+      <p>Failing to reproduce a problem is <b>a finding, not a dead end</b>. The problem does not happen everywhere, so something about her setup differs from yours. The setup a problem happens in is called its <b>environment</b>: the device, the app version, the browser (when the product is used in one), and the account&rsquo;s settings. When a run that should fail does not, list your environment beside the customer&rsquo;s, line by line, mark each line same or different, and say how you know each one.</p>
+      <p>Read the list carefully. <b>A difference tells you where to look next. A sameness rules nothing out on its own.</b> Your iPhone and Jess&rsquo;s phone both say 5.2.0, and the alert still arrived on yours. That makes the kind of phone the first place to look. It does not clear the version: the fault could need her kind of phone and that version together, and one run on an iPhone cannot tell you. A difference is not a cause either: nothing yet shows that the fault is on Android. Then close the differences one at a time, which is section D again: one variable to a run.</p>
+      <div class="task">
+        <div class="th"><span class="k">Your turn</span> Turn &ldquo;cannot reproduce&rdquo; into a finding</div>
+        <p><b>What you can see.</b> Jess&rsquo;s staff profile (Session 2: her record in the account view) shows an Android phone and app version 5.2.0, as you saw when you scoped her ticket. You have not compared the two accounts&rsquo; settings.</p>
+        <ol>
+          <li>In your <b>Support notebook</b>, type the heading <code>Repro 3105</code>. Under it list five lines, each with Jess&rsquo;s side, your side, and the word same or different: Kind of phone, App version, Alerts allowed on the phone, Account, Person.</li>
+          <li>Mark the one difference you would close first, and write one sentence on why that one.</li>
+          <li>Write the internal note for the ticket, replacing the weak one: what you tried, what happened, what is the same, what is different, what you have not checked, and what happens next and when.</li>
+        </ol>
+        <details><summary>Hint</summary><p>Which difference can you close by changing one thing and keeping the account, the person and the steps exactly as they were? And when will you be able to?</p></details>
+        <details><summary>One good answer</summary><p><b>Kind of phone:</b> Android, iPhone, different.<br><b>App version:</b> 5.2.0 (her profile), 5.2.0 (I checked), same number. Not cleared.<br><b>Alerts allowed on the phone:</b> yes (she says so), yes (I checked), same as far as reported.<br><b>Account:</b> Ironbark Gyms, Larkfield Test Co, different.<br><b>Person:</b> Jess Tran, Robin Vale, different.</p><p><b>First:</b> the kind of phone. It is the one difference I can close alone, by repeating the same steps in the same account as the same person with only the phone changed.</p><p><b>Internal note:</b> Tried to reproduce on the test iPhone (app 5.2.0, alerts allowed), logged in as Robin Vale in Larkfield Test Co. In this week&rsquo;s published schedule, moved Robin Vale&rsquo;s Thursday shift from 9 am to 5 pm to 10 am to 6 pm and saved. The alert arrived. Not reproduced on an iPhone. Jess is on Android with app 5.2.0 (her staff profile shows both). Same: the version number, and alerts allowed (hers as reported). Neither is ruled out. Different: kind of phone, account, person. Not compared: the two accounts&rsquo; settings. No cause shown yet. Next: the same steps on the Android test phone when it is back on Tuesday.</p><p>Could the next agent tell exactly what you ran? Does your note say the customer is wrong, that Android is at fault, or that the version is fine? None of those has been shown.</p></details>
+        <label class="did"><input type="checkbox" data-task="6"> My notebook lists the five lines for 3105 and has an internal note with a next step and a day</label>
+      </div>
+    </div>
+
+    <div class="block" id="concept-f">
+      <h3>F. Milestone: steps to reproduce for 3106</h3>
+      <p>Your tab holds what happened. The milestone is the write-up that lets somebody else make it happen: an engineer, when the ticket is escalated (Session 1: passed up to people who can do what you cannot), and you, on the day a fix has to be checked. That reader will not find the account as you found it. Robin Vale now has an entry in last week, holding whatever times the last run left. So these steps cannot begin with Add entry. They begin from the entry that is there, by the Edit path you have used since run B and never written down.</p>
+      <p>A full write-up has the starting point, the steps, the expected result and the actual result, and then four short lines. <b>How often</b>: for 3106, every time, because you exported run B twice. <b>Also tried</b>: the other runs and what each showed. <b>What changed</b>: what was different when it last worked. <b>Run on</b>: the day, and what a reader needs to know about the environment, here that it was after last Tuesday&rsquo;s update.</p>
+      <div class="task">
+        <div class="th"><span class="k">Milestone</span> Write steps to reproduce for ticket 3106</div>
+        <ol>
+          <li>In your <b>Support notebook</b>, type the heading <code>Steps to reproduce: 3106</code>.</li>
+          <li>Write a starting point that is true for the account as it stands now, and say in it why the entry&rsquo;s present times do not matter.</li>
+          <li>Write numbered steps, by the Edit path, that end with Anita&rsquo;s shift exported and the file open.</li>
+          <li>Add the Expected result, with where the expectation comes from, and the Actual result.</li>
+          <li>Add the four lines: How often, Also tried, What changed, Run on. In What changed, keep what you saw apart from what Anita reported.</li>
+          <li>Read your steps one at a time, with nothing but the write-up in front of you. Fix any step where you had to remember something that is not written down.</li>
+        </ol>
+        <details><summary>Hint</summary><p>The reader does not have your tab, your notebook or this page. Getting to the Edit form takes more than one action. And the steps themselves set the times, which is the reason the starting point need not.</p></details>
+        <details><summary>One good answer</summary><p><b>Starting point:</b> logged in to Larkfield Test Co as a manager, on the Timesheet screen. The week on screen is last week. Robin Vale has one entry in it, on Wednesday. Its times do not matter, because steps 3 and 4 set them.<br>1. Choose Robin Vale&rsquo;s entry.<br>2. Choose Edit.<br>3. In Start, type 10:00 pm.<br>4. In End, type 6:00 am.<br>5. Choose Save.<br>6. Choose Export, at the top right.<br>7. Open the file that is saved.</p><p><b>Expected result:</b> on Robin Vale&rsquo;s line, Hours shows 8. 10 pm to 6 am is 8 hours, and the Timesheet screen shows 8 for the same entry.<br><b>Actual result:</b> Hours shows 2.<br><b>How often:</b> every time. Exported twice, 2 both times.<br><b>Also tried</b> (the same entry, only the times changed): 9 am to 5 pm shows 8, right. 6 pm to midnight shows 6, right. 6 pm to 1 am shows 6, should be 7. 11 pm to 7 am shows 1, should be 8. Midnight to 8 am shows 8, right.<br><b>What changed:</b> Plumtree&rsquo;s week before last, exported today, shows 2 on every night shift (seen). The customer reports that the same week, exported on the Monday before last, showed 8 (reported). Shiftlark&rsquo;s update came between the two, last Tuesday.<br><b>Run on:</b> Monday, after last Tuesday&rsquo;s update.</p><p>The workbook cannot read your document, so judge yours against four checks: the starting point is true today; every step holds one action; the expected result gives a number and a reason; and What changed keeps seen apart from reported.</p></details>
+        <label class="did"><input type="checkbox" data-task="7"> My notebook has steps to reproduce for 3106, with expected, actual and the four lines</label>
+      </div>
+      <p>At 11:30 am you take this write-up to Priya Nair, your team lead, and it goes to the engineers. Anita gets the news at 3 pm, as you promised her.</p>
+    </div>
+  </section>
+
+  <!-- ============ PART 2: PREDICT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 2</span><h2>Predict the Result</h2><button class="part-reset" id="reset-part-2">&#8635; reset part</button></div>
+    <p class="sub">Commit to an answer before you check it. Each drill states the shape of answer it wants. They ramp from where testing happens, through expected results and steps, to applying this session&rsquo;s finding to shifts you have not seen.</p>
+    <div class="note"><b>Work each one out before you type.</b> Where a drill gives you something to read first, it is in the grey box under the question. Several drills lean on the finding from section D, and quote it. Once you check a drill it locks; the reset button above clears the whole part.</div>
+    <div id="drills"></div>
+  </section>
+
+  <!-- ============ PART 3: ARRANGE & FILL ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 3</span><h2>Arrange &amp; Fill</h2><button class="part-reset" id="reset-part-3">&#8635; reset part</button></div>
+    <p class="sub">The bridge between reading and producing. First put an investigation and a write-up back into order, then fill the blanks in a result, in the four marks of good steps, and in the size of the problem. This part has no counter in the strip at the top of the page, on purpose; your answers are saved all the same.</p>
+
+    <h3 style="font-size:16px;margin:0 0 12px;color:var(--ink-soft)">Reassemble the sequence (Parsons)</h3>
+    <p style="font-size:13px;color:var(--ink-soft);margin:-4px 0 14px">This kind of exercise is called a Parsons problem. Tap or click a scrambled line to move it into your sequence on the right, which reads from top to bottom, and tap it again to send it back.</p>
+    <div id="parsons"></div>
+
+    <h3 style="font-size:16px;margin:22px 0 12px;color:var(--ink-soft)">Fill the blanks</h3>
+    <div id="faded"></div>
+  </section>
+
+  <!-- ============ PART 4: WRITE IT ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 4</span><h2>Write It Yourself</h2><button class="part-reset" id="reset-part-4">&#8635; reset part</button></div>
+    <p class="sub">No scaffolding now. Write your answer in the box, then reveal the reference to compare. More than one answer is right for all four, so each reference ends with the points a good answer has to cover. The workbook cannot judge your writing, so the two buttons under each are honest self-tracking: tap <b>Mine worked</b> once yours covers those points, or <b>Needs another pass</b> to keep going. Try each without scrolling back up to Part 1.</p>
+    <div id="writes"></div>
+  </section>
+
+  <!-- ============ PART 5: FLASHCARDS ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 5</span><h2>Rapid Recall</h2><button class="part-reset" id="reset-part-5">&#8635; reset part</button></div>
+    <p class="sub">The atoms you should be able to summon without thinking, all from this session. Say the answer out loud <i>before</i> you flip the card. "Review again" sends a card to the back of the pile so it keeps coming round until it is automatic.</p>
+    <div class="deck">
+      <div class="flashcard" id="flashcard" role="button" tabindex="0">
+        <span class="side-lbl" id="fc-sidelbl">Prompt &middot; tap to flip</span>
+        <div class="fc-front" id="fc-text" aria-live="polite"></div>
+        <span class="hint" id="fc-hint">tap card to reveal the answer</span>
+      </div>
+      <div class="deck-controls" id="fc-controls" style="display:none">
+        <button class="btn bad sm" id="fc-review">Review again</button>
+        <button class="btn good sm" id="fc-got">Got it</button>
+      </div>
+      <div class="deck-meta">
+        <span>Mastered <b id="fc-mastered">0</b>/<span id="fc-total">15</span></span>
+        <span>In pile <b id="fc-pile">15</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 6: QUICK CHECK ============ -->
+  <section class="sec">
+    <div class="sh"><span class="tag">Part 6</span><h2>Quick Check</h2><button class="part-reset" id="reset-part-6">&#8635; reset part</button></div>
+    <p class="sub">A short final gate, 6 questions, with the answer options shuffled every time you load the page. Four are on this session, and two are review questions, one from Session 1 and one from Session 2. If a wrong answer surprises you, use the review link that appears: it jumps back to the concept on this page, or opens the earlier session at the right section.</p>
+    <div id="quiz"></div>
+    <div class="finalmsg" id="final"></div>
+  </section>
+
+  <footer>
+    Session 03 of 10 &middot; Hit the milestone unassisted, then tick <b>S03</b> on your <a href="sup-hub.html" target="_blank" rel="noopener">Hub</a>.
+    <br><br>
+    <b>Your 15-minute review, tomorrow if you can:</b> Hand your steps to someone else, or to yourself tomorrow, and follow them cold. Cold means with nothing but the write-up in front of you: use the steps you wrote for 3106, with this page closed. Every place the reader stops to ask what you meant, or you find yourself remembering something that is not written down, is a step to rewrite. Then say the four marks of good steps and the two result labels aloud from memory. <a href="https://www.chiark.greenend.org.uk/~sgtatham/bugs.html" target="_blank" rel="noopener">How to Report Bugs Effectively</a> is a free essay by the programmer Simon Tatham, on his own site, which sells nothing. It dates from 1999 and is written for people reporting faults to programmers, so it never uses the phrase &ldquo;steps to reproduce&rdquo;, but it is the clearest case there is for telling someone exactly what you did, what you saw and what you expected. &middot; Next: <b>Session 4, evidence</b>, where you read an error message, a screenshot and a list of timestamps for exactly what they show and no more.
+  </footer>
+</div>
+
+<script>
+  var STORE = "sup-s03-workbook-v1";
+  /* Spaced-review questions in Part 6 carry part.ext and open the earlier session by its
+     site filename (sup-session-NN.html#concept-x) in a new tab. */
+
+  function load() { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch (e) { return {}; } }
+  function save(s) { try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} }
+  var state = load();
+  if (!state.tasks) state.tasks = {};
+  if (!state.writes) state.writes = {};
+  if (!state.drills) state.drills = {};
+  if (!state.cards) state.cards = {};
+  if (!state.quiz) state.quiz = {};
+  /* What the learner typed, kept beside the verdicts (2026-10-17): a drill's answer and a
+     write-it's draft come back after a reload, and Export carries them with the rest. */
+  if (!state.drillText) state.drillText = {};
+  if (!state.writeText) state.writeText = {};
+  /* Part 3 persists too, so closing the tab mid-session never discards work.
+     Parsons stores {ok, order}, faded stores {ok, vals}. Neither feeds a counter
+     in the progress strip; that stays at five by deliberate design decision. */
+  if (!state.parsons) state.parsons = {};
+  if (!state.faded) state.faded = {};
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  /* caseFold is ON for this track: this session's answers are an account name, field and label names, letters and numbers, and none of them means something different in another case (End and end are the same answer).
+     parenLabels is OFF for this session: no answer token is printed wrapped in parentheses anywhere on the page, and no drill answer contains parentheses.
+     Decided before the drills were written (workbook-template.md, Part 2).
+     norm() meets the 2026-09-30 contract: curly quotes count as straight, and a
+     trailing . ; or : is forgiven unless nothing would survive the strip. */
+  /* keepCase is passed only for a drill marked cs: true. No drill on this track is. */
+  function norm(s, keepCase) {
+    s = String(s).trim().replace(/\s+/g, ' ');
+    if (!keepCase) s = s.toLowerCase();
+    s = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");   // curly quotes anywhere count as straight (2026-09-30)
+    if (s.length >= 2 && ((s[0] === '"' && s[s.length-1] === '"') || (s[0] === "'" && s[s.length-1] === "'"))) s = s.slice(1, -1);
+    var stripped = s.replace(/[.;:]+$/, '');
+    if (stripped.length) s = stripped;
+    return s;
+  }
+  /* Fill-in blanks keep quotes significant and are never passed through norm().
+     Curly quotes count as straight, spaces next to brackets and commas are ignored,
+     a trailing . ; or : is forgiven unless nothing would survive. An item marked
+     cs: true keeps case exact; no item on this track is. */
+  function fadedOk(f, i, val) {
+    function q(s) {
+      s = String(s).trim().replace(/\s+/g, ' ')
+        .replace(/[“”]/g, '"').replace(/[‘’]/g, "'")
+        .replace(/\s*([(){}\[\],])\s*/g, '$1');
+      if (!f.cs) s = s.toLowerCase();
+      var stripped = s.replace(/[.;:]+$/, '');
+      return stripped.length ? stripped : s;
+    }
+    return q(val) === q(f.ans[i]);
+  }
+  var LETTERS = ['A', 'B', 'C', 'D'];
+
+  /* The split class (whitespace, comma, period, semicolon, colon, quotes) is the skill
+     contract. Whenever a session prints an answer token inside punctuation, that
+     punctuation belongs in this class. Lettered options print as "A: ...", and the
+     colon is already here. */
+  function toks(s) { return String(s).toLowerCase().trim().split(/[\s,.;:"'‘’“”]+/).filter(Boolean); }
+  /* `alt` holds additional accepted spellings of the SAME answer. It never accepts a
+     different answer. One shared comparator so alt reaches set and seq as well. */
+  function matchesOne(d, val, ans) {
+    if (d.type === 'set') { var a = toks(val).sort(), b = toks(ans).sort(); return a.length === b.length && a.every(function (x, k) { return x === b[k]; }); }
+    if (d.type === 'seq') { var p = toks(val), q = toks(ans); return p.length === q.length && p.every(function (x, k) { return x === q[k]; }); }
+    return norm(val, d.cs) === norm(ans, d.cs);
+  }
+
+  function gradeDrill(d, val) {
+    var cands = [d.ans].concat(d.alt || []);
+    for (var i = 0; i < cands.length; i++) { if (matchesOne(d, val, cands[i])) return true; }
+    return false;
+  }
+
+  var drillCorrect = {};
+  function refreshCounters() {
+    var t = 0; for (var k in state.tasks) if (state.tasks[k]) t++;
+    document.getElementById('c-tasks').textContent = t;
+    var d = 0; for (var j in drillCorrect) if (drillCorrect[j]) d++;
+    document.getElementById('c-drills').textContent = d;
+    var w = 0; for (var m in state.writes) if (state.writes[m]) w++;
+    document.getElementById('c-writes').textContent = w;
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) {
+    var id = cb.getAttribute('data-task');
+    cb.checked = !!state.tasks[id];
+    cb.addEventListener('change', function () { state.tasks[id] = cb.checked; save(state); refreshCounters(); });
+  });
+
+  /* ---------- Part 2: predict drills ----------
+     Answer-type spread: 6 value, 4 set, 1 seq, 1 count. Tasks ramp: where testing
+     happens (D1), working out an expected result across midnight (D2), the labels
+     of a write-up (D3), judging steps against the four marks (D4), naming the
+     variable and seeing which fields moved (D5, D6), applying the finding to a new
+     shift (D7, D8), tracing it over four shifts in order (D9, trace it), checking an
+     explanation against runs one at a time (D10, trace it), comparing two
+     environments (D11), then sizing a problem the way section D sizes Plumtree
+     (D12). Every hour figure was recomputed by script
+     (support-sprint\_build\verify_s03.py). Answers a learner could honestly spell
+     another way carry those spellings as alt. */
+  var DRILLS = [
+    { type: 'value', lbl: '',
+      scen: '',
+      ask: 'You want to add a made-up shift and see what the export does with it. In which account do you do that?',
+      code: '', ans: 'Larkfield Test Co', alt: ['Larkfield', 'Larkfield Test Company', 'the Larkfield Test Co account', 'in Larkfield Test Co', 'Larkfield Test Co account', 'the test account', 'test account', 'in the test account', 'the test account, Larkfield Test Co', 'Larkfield Test Co, the test account', 'Larkfield Test'],
+      why: 'Larkfield Test Co, Shiftlark’s test account. Adding a shift is testing, because it changes something, and testing never happens in a customer’s account: a made-up shift there lands in the hours real people are paid from. Looking is the only thing you do in Plumtree’s account.' },
+
+    { type: 'value', lbl: '',
+      scen: '',
+      ask: 'A shift runs from 7 pm to 7 am. How many hours should the Timesheet screen show for it? Answer with a number.',
+      code: '', ans: '12', alt: ['twelve', '12 hours', 'twelve hours', '12 hrs', '12h', '12 hour'],
+      why: '12. Count a shift that passes midnight in two pieces: 7 pm to midnight is 5 hours, and midnight to 7 am is 7. An expected result has to be a number you worked out, not “the right hours”.' },
+
+    { type: 'value', lbl: 'a write-up with one label missing',
+      scen: 'Steps to reproduce: in the test account, a shift from 10 pm to 6 am is saved and exported.\nExpected result: the Hours column in the file shows 8.\n____: the Hours column in the file shows 2.',
+      ask: 'Which label is missing from the last line? Answer with the label’s two words.',
+      code: '', ans: 'Actual result', alt: ['the actual result', 'actual results', 'actual result label', 'actual result:', 'actual'],
+      why: 'Actual result: what did happen, as the exact value. The expected result is what should have happened, which here is 8. The last line names a number, not the word wrong, because the number is a clue.' },
+
+    { type: 'set', lbl: 'steps written by a colleague',
+      scen: 'Starting point: logged in to Larkfield Test Co as a manager, on the Timesheet screen, last week on screen.\n1: Choose Add entry.\n2: Pick a staff member.\n3: In Day, choose Wednesday.\n4: Put in a night shift.\n5: Choose Save.\n6: Choose Export, at the top right.',
+      ask: 'Which steps fail to give an exact name or an exact value? Give the step numbers, separated by commas. Order does not matter.',
+      code: '', ans: '2, 4', alt: ['2 and 4', '2 & 4', 'steps 2 and 4', 'step 2 and step 4', 'steps 2, 4', 'step 2, step 4', '2 4', 'two and four', 'two, four'],
+      why: '2 and 4. “A staff member” could be anyone, and “a night shift” could be any times. Midnight to 8 am is worked through the night, and it exports correctly, so a reader who picked it would see nothing wrong. Steps 1, 3, 5 and 6 each name the exact button or value.' },
+
+    { type: 'value', lbl: 'two runs',
+      scen: 'Run C: Robin Vale, Wednesday, Start 6:00 pm, End 12:00 am (midnight). The export is right.\nRun D: Robin Vale, Wednesday, Start 6:00 pm, End 1:00 am. The export is one hour short.',
+      ask: 'What is the variable between these two runs? Answer with the name of the field on the Add entry form.',
+      code: '', ans: 'End', alt: ['the End field', 'End field', 'End time', 'the End time', 'the End time field', 'End time field', 'End time of the shift', 'the End', 'End:', 'the end of the shift', 'end of the shift', 'end of shift', 'finish time', 'the finish time'],
+      why: 'End. The staff member, the day and the start are the same in both runs, so the only thing that moved is the end of the shift, from midnight to 1 am. Because nothing else changed, the missing hour can only be down to that.' },
+
+    { type: 'set', lbl: 'two runs, and the four fields of the form',
+      scen: 'Run 1: Robin Vale, Wednesday, Start 6:00 pm, End 12:00 am (midnight). The export is right.\nRun 2: another test staff member, Saturday, Start 6:00 pm, End 1:00 am. The export is one hour short.\n\nA: Staff member\nB: Day\nC: Start\nD: End',
+      ask: 'Which fields are different between run 1 and run 2? Give the letters, separated by commas. Order does not matter.',
+      code: '', ans: 'A, B, D', alt: ['A, B and D', 'A, B & D', 'ABD', 'A B D', 'A B and D', 'A and B and D', 'fields A, B and D', 'fields A, B, D'],
+      why: 'A, B and D: the staff member, the day and the end time. The export came out short, and nobody can say which of the three did it. The person and the day have nothing to do with where the shift sits against midnight, so this is three changes, not one.' },
+
+    { type: 'value', lbl: 'the finding from section D',
+      scen: 'The timesheet export counts only the hours before midnight on a shift that crosses midnight.',
+      ask: 'In the test account you make a shift from 8 pm to 4 am and export it. What will the Hours column in the file show? Answer with a number.',
+      code: '', ans: '4', alt: ['four', '4 hours', 'four hours', '4 hrs', '4h'],
+      why: '4. The shift crosses midnight, so the export counts only 8 pm to midnight, which is 4 hours. The Timesheet screen would show 8 for the same entry, so the file is 4 hours short.' },
+
+    { type: 'set', lbl: 'five shifts',
+      scen: 'A: 2 pm to 10 pm\nB: 7 pm to 3 am\nC: midnight to 6 am\nD: 11 pm to 7 am\nE: 4 pm to midnight',
+      ask: 'Going by the finding from section D, which of these shifts would show too few hours in the export? Give the letters, separated by commas. Order does not matter.',
+      code: '', ans: 'B, D', alt: ['B and D', 'B & D', 'BD', 'B D', 'shifts B and D', 'shifts B, D', 'shift B and shift D', 'shift B, shift D'],
+      why: 'B and D. Both start on one day and are still running as the next begins. C starts at midnight and E stops at midnight, so neither crosses it. In section D, the midnight to 8 am run and the 6 pm to midnight run both exported correctly. A is nowhere near midnight.' },
+
+    { type: 'seq', lbl: 'trace it: four shifts, in this order',
+      scen: '3 pm to 11 pm\n8 pm to 2 am\nmidnight to 6 am\n10 pm to 7 am',
+      ask: 'Going by the finding from section D, what does the export show for each shift? Give the four numbers in the order the shifts are listed, separated by commas.',
+      code: '', ans: '8, 4, 6, 2', alt: ['8, 4, 6 and 2', '8 4 6 2', '8, 4, 6, and 2', '8 > 4 > 6 > 2', '8 - 4 - 6 - 2', '8 / 4 / 6 / 2', '8 then 4 then 6 then 2', '8 hours, 4 hours, 6 hours, 2 hours', '8, 4, 6, 2 hours', 'eight, four, six, two'],
+      why: '8, 4, 6, 2. The first shift never reaches midnight, so all 8 hours are counted. The second crosses it, so only 8 pm to midnight counts: 4. The third starts at midnight and does not cross it: all 6. The fourth crosses it, so only 10 pm to midnight counts: 2 of its 9 hours.' },
+
+    { type: 'value', lbl: 'trace it: one explanation, three runs',
+      scen: 'Explanation: the export shows 2 hours for every shift that crosses midnight.\nRun B: 10 pm to 6 am. The export shows 2.\nRun D: 6 pm to 1 am. The export shows 6.\nRun E: 11 pm to 7 am. The export shows 1.',
+      ask: 'Check the explanation against each run in turn. Which is the first run that it cannot account for? Answer with the letter of the run.',
+      code: '', ans: 'D', alt: ['run D', 'D.', 'the run D', 'letter D'],
+      why: 'D. Run B fits the explanation, which is why one failing run is never enough. Run D crosses midnight and shows 6, not 2, so the explanation is out from that run on. Run E would have ruled it out as well, but D comes first.' },
+
+    { type: 'set', lbl: 'two setups',
+      scen: 'The customer: Android phone, app version 5.2.0, the Ironbark Gyms account, alerts allowed on the phone.\nYour test: iPhone, app version 5.2.0, the Larkfield Test Co account, alerts allowed on the phone.\n\nA: Kind of phone\nB: App version\nC: Account\nD: Alerts allowed on the phone',
+      ask: 'Which lines of the environment are different between the two setups? Give the letters, separated by commas. Order does not matter.',
+      code: '', ans: 'A, C', alt: ['A and C', 'A & C', 'AC', 'A C', 'lines A and C', 'lines A, C', 'line A and line C'],
+      why: 'A and C: the kind of phone and the account. A difference tells you where to look next, so the next run changes the phone. The version number and the alert setting match, and that rules nothing out on its own: the fault could need her kind of phone and that version together. Write the matching lines down, with how you know each one.' },
+
+    { type: 'count', lbl: 'what you found by looking',
+      scen: 'A customer has 4 sites.\nEach site has 3 night staff on every night it is open.\nEvery night shift is 10 pm to 6 am.\nThe sites are open 5 nights a week.',
+      ask: 'Going by the finding from section D, how many hours short is this customer’s export for one week, in all? Answer with a number.',
+      code: '', ans: '360', alt: ['360 hours', '360 hrs', '360h', 'three hundred and sixty', 'three hundred sixty', '360 hours short'],
+      why: '360. 4 sites, 3 night staff and 5 nights make 60 night shifts. A 10 pm to 6 am shift is exported as 2 hours instead of 8, so each one is 6 short, and 60 times 6 is 360. It is the same sum you did for Plumtree with different numbers.' }
+  ];
+  function buildDrills() {
+    var wrap = document.getElementById('drills');
+    document.getElementById('c-drills-total').textContent = DRILLS.length;
+    DRILLS.forEach(function (d, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      var scenHtml = d.scen
+        ? '<div class="scen"><span class="sch">' + esc(d.lbl || 'read this first') + '</span><pre><code>' + esc(d.scen) + '</code></pre></div>'
+        : '';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">D' + (i+1) + '</span><span class="cd">predict</span></div>' +
+        '<div class="prompt">' + esc(d.ask) + '</div>' +
+        scenHtml +
+        (d.code ? '<pre><code>' + esc(d.code) + '</code></pre>' : '') +
+        '<div class="ans-row"><input class="pred" type="text" placeholder="Your answer" />' +
+        '<button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct answer</span><code>' + esc(d.ans) + '</code></p>' +
+        '<p><span class="lbl">Why</span>' + esc(d.why) + '</p></div>';
+      var input = el.querySelector('.pred'), btn = el.querySelector('.btn'), rev = el.querySelector('.reveal');
+      function markDone(ok) {
+        input.disabled = true; btn.disabled = true;
+        if (ok) drillCorrect[i] = true;
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Not a match';
+      }
+      function check() {
+        if (el.dataset.done) return;
+        if (!input.value.trim()) return;
+        el.dataset.done = '1';
+        var ok = gradeDrill(d, input.value);
+        state.drills[i] = ok; state.drillText[i] = input.value; save(state);
+        markDone(ok); refreshCounters();
+      }
+      btn.disabled = true;
+      input.addEventListener('input', function () { if (!el.dataset.done) btn.disabled = !input.value.trim(); });
+      btn.addEventListener('click', check);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+      if (i in state.drills) { el.dataset.done = '1'; input.value = state.drillText[i] || ''; markDone(state.drills[i]); }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3a: Parsons ----------
+     Two items, each with one valid order. P1 is the order of an investigation as
+     Part 1 walked it: each line needs the one before it (there is nothing to compare
+     until the baseline exists, no explanations until a run fails, no single change
+     until there is a close working run), and the prompt narrates the order. P2 is
+     the internal note for a problem that could not be reproduced, in the order the
+     prompt names: what was tried, the result, the customer's setup, the
+     differences, the next step. Longest tile: 46 characters (limit 48). */
+  var PARSONS = [
+    { prompt: 'Put this morning’s work on ticket 3106 back in order. You confirmed the report without changing anything. You made a baseline, then the customer’s own shift. You wrote down what could explain the difference, got a working run close to the failing one, changed one thing from it, and only then said what you had found.',
+      lines: ['Confirm the report by looking in her account',
+              'Run a shift you expect to work: the baseline',
+              'Run the customer’s exact shift: it fails',
+              'List the explanations that fit both runs',
+              'Find a working run close to the failing one',
+              'Change one thing from it and run again',
+              'State the conclusion no wider than the runs'] },
+    { prompt: 'Build the internal note for ticket 3105, after the alert arrived on the test iPhone. Put its eight lines in this order: what you tested on, who you were logged in as, what you did, what you saw, what that amounts to, the customer’s own setup, how the two setups differ, and the next step.',
+      lines: ['Tried: test iPhone, app 5.2.0, alerts allowed',
+              'As: Robin Vale, in Larkfield Test Co',
+              'Did: moved the Thursday shift one hour later',
+              'Saw: the alert arrived',
+              'So: not reproduced on an iPhone',
+              'Hers: an Android phone, app 5.2.0',
+              'Different: kind of phone, account, person',
+              'Next: same steps on the Android phone, Tuesday'] }
+  ];
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildParsons() {
+    var wrap = document.getElementById('parsons');
+    PARSONS.forEach(function (p, pi) {
+      var order = shuffle(p.lines);
+      if (order.join('\n') === p.lines.join('\n')) order.reverse();
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">P' + (pi+1) + '</span><span class="cd">arrange</span></div>' +
+        '<div class="prompt">' + esc(p.prompt) + '</div>' +
+        '<div class="parsons"><div class="pcol bank"><span class="pcl">Scrambled steps</span></div>' +
+        '<div class="pcol sol"><span class="pcl">Your sequence (click to add / remove)</span></div></div>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Check order</button></div>' +
+        '<div class="reveal"><div class="verdict"></div>' +
+        '<p><span class="lbl">Correct order</span></p><pre><code>' + esc(p.lines.join('\n')) + '</code></pre></div>';
+      var bank = el.querySelector('.bank'), sol = el.querySelector('.sol');
+      var rev = el.querySelector('.reveal'), btn = el.querySelector('.btn.primary');
+      var checked = false; btn.disabled = true;
+      function insertIntoBank(b) {
+        var pos = +b.getAttribute('data-pos');
+        var sibs = bank.querySelectorAll('.pline'), ref = null;
+        for (var i = 0; i < sibs.length; i++) {
+          if (+sibs[i].getAttribute('data-pos') > pos) { ref = sibs[i]; break; }
+        }
+        if (ref) bank.insertBefore(b, ref); else bank.appendChild(b);
+      }
+      function mkLine(text, idx) {
+        var b = document.createElement('button'); b.className = 'pline'; b.textContent = text;
+        b.setAttribute('data-pos', idx);
+        b.addEventListener('click', function () {
+          if (checked) return;
+          if (b.parentNode === bank) sol.appendChild(b); else insertIntoBank(b);
+          btn.disabled = !sol.querySelector('.pline');
+        });
+        bank.appendChild(b);
+      }
+      order.forEach(function (t, idx) { mkLine(t, idx); });
+      /* One path for a live check and for a restore from localStorage, the same
+         shape as the drills' markDone, so the two can never drift apart. */
+      function markParsonsDone(ok) {
+        checked = true; btn.disabled = true;
+        Array.prototype.forEach.call(el.querySelectorAll('.pline'), function (n) { n.style.cursor = 'default'; });
+        rev.classList.add('show', ok ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = ok ? '✓ Correct order' : '✗ Not yet, compare below';
+      }
+      btn.addEventListener('click', function () {
+        var current = Array.prototype.map.call(sol.querySelectorAll('.pline'), function (n) { return n.textContent; });
+        var ok = current.join('\n') === p.lines.join('\n');
+        state.parsons[pi] = { ok: ok, order: current }; save(state);
+        markParsonsDone(ok);
+      });
+      /* Restore the arrangement the learner left, then replay the checked state.
+         The bank is reshuffled on every load, so this moves lines by their text
+         rather than by position. */
+      var savedP = state.parsons[pi];
+      if (savedP && savedP.order) {
+        savedP.order.forEach(function (text) {
+          var avail = bank.querySelectorAll('.pline');
+          for (var i = 0; i < avail.length; i++) {
+            if (avail[i].textContent === text) { sol.appendChild(avail[i]); break; }
+          }
+        });
+        markParsonsDone(!!savedP.ok);
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 3b: faded ----------
+     Graded with fadedOk(), never norm(). Each blank has one valid fill: F1's prompt
+     asks for digits and the arithmetic allows one answer each; F2's prompt asks for
+     the words section B uses and says the third is a number written as a word; F3's
+     prompt asks for digits and each line follows from the ones above it. */
+  var FADED = [
+    { prompt: 'Going by the finding from section D, a shift from 9 pm to 4 am is exported. Fill in what the file should show, what it does show, and the gap. Write all three as digits.',
+      code: 'Expected result: Hours shows %%\nActual result:   Hours shows %%\nShort by:        %% hours', ans: ['7', '3', '4'] },
+    { prompt: 'The four marks of steps a stranger could follow, as section B gives them. Fill in the three blanks, one word each. The third is a number, written as a word.',
+      code: 'Steps to reproduce are %%, start from a stated\n%% point, hold %% action each, and use exact\nnames and values.', ans: ['numbered', 'starting', 'one'] },
+    { prompt: 'Plumtree’s last week, counted the other way round: from the hours worked and the hours the file shows. Fill in the three blanks as digits.',
+      code: 'Night shifts last week:           42\nHours worked on each:             8\nHours worked in all:              %%\nHours the file shows for each:    2\nHours the file shows in all:      %%\nHours short in all:               %%', ans: ['336', '84', '252'] }
+  ];
+  function buildFaded() {
+    var wrap = document.getElementById('faded');
+    FADED.forEach(function (f, fi) {
+      var el = document.createElement('div'); el.className = 'card faded';
+      var segs = f.code.split('%%');
+      var html = '<div class="ch"><span class="cn">F' + (fi+1) + '</span><span class="cd">fill</span></div>' +
+        '<div class="prompt">' + esc(f.prompt) + '</div><pre><code>';
+      segs.forEach(function (s, i) {
+        html += esc(s);
+        if (i < segs.length - 1) html += '<input class="blank" data-bi="' + i + '" spellcheck="false" />';
+      });
+      html += '</code></pre><div style="margin-top:2px"><button class="btn primary sm">Check</button></div>' +
+        '<div class="reveal"><div class="verdict"></div><p><span class="lbl">Answers</span><code>' +
+        esc(f.ans.join('   ·   ')) + '</code></p></div>';
+      el.innerHTML = html;
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var blanks = el.querySelectorAll('.blank');
+      btn.disabled = true;
+      Array.prototype.forEach.call(blanks, function (bl) { bl.addEventListener('input', function () { btn.disabled = Array.prototype.some.call(blanks, function (b2) { return !b2.value.trim(); }); }); });
+      /* Grades whatever is currently in the blanks, so a live check and a restore
+         from localStorage run the identical path. */
+      function markFadedDone() {
+        btn.disabled = true;
+        var allOk = true;
+        Array.prototype.forEach.call(blanks, function (b, i) {
+          b.disabled = true;
+          var ok = fadedOk(f, i, b.value);
+          b.classList.add(ok ? 'ok' : 'no');
+          if (!ok) allOk = false;
+        });
+        rev.classList.add('show', allOk ? 'right' : 'wrong');
+        rev.querySelector('.verdict').textContent = allOk ? '✓ All blanks correct' : '✗ Check the highlighted blanks';
+        return allOk;
+      }
+      btn.addEventListener('click', function () {
+        if (btn.disabled) return;
+        var vals = Array.prototype.map.call(blanks, function (b) { return b.value; });
+        state.faded[fi] = { ok: markFadedDone(), vals: vals }; save(state);
+      });
+      /* Restore what the learner typed into each blank, then re-grade it. */
+      var savedF = state.faded[fi];
+      if (savedF && savedF.vals) {
+        Array.prototype.forEach.call(blanks, function (b, i) { b.value = savedF.vals[i] || ''; });
+        markFadedDone();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 4: write-it ----------
+     All four are writing, so each reference ends with the points a good answer
+     covers: the workbook cannot grade prose (rule 21). Each asks only for a
+     judgement Part 1 taught: W1 steps with expected and actual from a vague note
+     (B, C), W2 choosing the next run (D), W3 a cannot-reproduce note (E), W4 looking
+     against testing (A). */
+  var WRITES = [
+    { task: 'A colleague leaves this note on a ticket: “Export is short on late shifts in the test account too. Add one for 11 to 7 and export, you will see.” You ask what he saw, and he says the file showed 1. Rewrite his note as steps to reproduce that a stranger could follow, for a shift from 11 pm to 7 am added for Robin Vale, with the expected result (and where it comes from) and the actual result. Assume Robin Vale has no entries in the week on screen.',
+      sol: 'One good answer:\n\nStarting point: logged in to Larkfield Test Co as a manager,\non the Timesheet screen. The week on screen is last week.\nRobin Vale has no entries in it.\n1. Choose Add entry.\n2. In Staff member, choose Robin Vale.\n3. In Day, choose Wednesday.\n4. In Start, type 11:00 pm.\n5. In End, type 7:00 am.\n6. Choose Save.\n7. Choose Export, at the top right.\n8. Open the file that is saved.\n\nExpected result: on Robin Vale’s line, Hours shows 8.\n11 pm to 7 am is 8 hours (1 before midnight and 7 after),\nand the Timesheet screen shows 8 for the same entry.\nActual result: Hours shows 1.\n\nA good answer covers:\n- a starting point: the account, the screen and the week\n- numbered steps with one action in each\n- 11:00 pm and 7:00 am written out, with pm and am: the\n  note’s “11 to 7” could be a day shift\n- an expected result that is a number, with its reason\n- an actual result that is the number the file showed' },
+    { task: 'A teammate is looking into a different export problem. Her runs so far, all for the same test staff member on a Wednesday: 2 pm to 10 pm exported correctly, and 9 pm to 5 am came out short. For her next run she plans “a different staff member, 7 pm to 3 am, on a Saturday”. In three or four sentences, tell her what is wrong with that run, and suggest a better one.',
+      sol: 'One good answer:\n\nThat run changes three things at once: the staff member,\nthe day and the times. If it comes out short you will not\nknow which of the three did it, and if it comes out right\nyou will not know which one cured it. Keep the same staff\nmember and the same Wednesday, and change one field of a\nrun you already have: leave Start at 2 pm and move End from\n10 pm to 1 am. Work out what you expect first (11 hours),\nand write the run down whether it fails or not.\n\n9 pm to midnight would do as well: one field moved, from\nthe run that failed.\n\nA good answer covers:\n- more than one thing changes, so the result could not be\n  read either way\n- a next run that changes one field of a run she already\n  has, the working one or the failing one\n- everything else kept the same\n- the expected result worked out before the run, and the\n  run written down' },
+    { task: 'A teammate tried to reproduce ticket 3105 (Jess at Ironbark Gyms: no alerts on her Android phone, app 5.2.0) on the test iPhone, and the alert arrived. His note on the ticket reads: “Works for me. Told the customer it is fine on our side and to check her settings.” In three or four sentences, tell him what is wrong with that, and what the note should have said.',
+      sol: 'One good answer:\n\nOne run on one iPhone shows that the problem does not happen\non that iPhone. It does not show that it is fine for Jess,\nwho is on an Android phone and has already told us she\nchecked her settings and reinstalled the app. Not being\nable to reproduce it is a finding: something about her\nsetup differs from ours. The note should list what you\ntested, what is different (the kind of phone, the account,\nthe person) and what matches (the version number, which\nrules nothing out on its own). Then it should say what\nhappens next and when: the same steps on the Android test\nphone when it is back on Tuesday.\n\nA good answer covers:\n- “works for me” claims more than one run can show\n- the customer has been handed back a problem she already\n  checked\n- cannot reproduce is a finding, not a dead end\n- the note lists what was tried, the differences between\n  the two setups, and a next step with a day' },
+    { task: 'A new teammate says: “The quickest way to see what the export does is to change one of the customer’s own shifts and export it. I will change it back afterwards.” In three or four sentences, explain why you do not do that, what you may do in the customer’s account, and where the experiment belongs.',
+      sol: 'One good answer:\n\nWe never test in a customer’s account. A shift you change\nthere is a real person’s hours, in the records the customer\npays people from, and a change can alert a real phone\nbefore you change it back. Looking is fine: open their\nexport and their Timesheet screen and read them, because\nthat changes nothing. The experiment belongs in the test\naccount, Larkfield Test Co, where nothing is real and you\ncan change one thing at a time as often as you like.\n\nA good answer covers:\n- the rule: never test in a customer’s account\n- why: real pay records and real people’s phones\n- looking changes nothing, so it is allowed\n- the test account is where you change things' }
+  ];
+  function buildWrites() {
+    var wrap = document.getElementById('writes');
+    document.getElementById('c-writes-total').textContent = WRITES.length;
+    WRITES.forEach(function (w, i) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">W' + (i+1) + '</span><span class="cd">produce</span></div>' +
+        '<div class="prompt">' + esc(w.task) + '</div>' +
+        '<textarea class="code" placeholder="Write your answer here, then reveal the reference to compare"></textarea>' +
+        '<div style="margin-top:10px"><button class="btn primary sm">Reveal reference solution</button></div>' +
+        '<div class="reveal"><span class="lbl">Reference</span>' +
+        '<pre><code>' + esc(w.sol) + '</code></pre>' +
+        '<div class="selfgrade"><span class="sg-q">After comparing yours with the reference:</span>' +
+        '<button class="btn good sm">Mine worked</button>' +
+        '<button class="btn bad sm">Needs another pass</button></div></div>';
+      var ta = el.querySelector('textarea');
+      ta.value = state.writeText[i] || '';
+      ta.addEventListener('input', function () { state.writeText[i] = ta.value; save(state); });
+      ta.addEventListener('keydown', function (e) {
+        if (e.key === 'Tab') { e.preventDefault();
+          var s = ta.selectionStart, en = ta.selectionEnd;
+          ta.value = ta.value.slice(0, s) + '    ' + ta.value.slice(en);
+          ta.selectionStart = ta.selectionEnd = s + 4;
+        }
+      });
+      var btn = el.querySelector('.btn.primary'), rev = el.querySelector('.reveal');
+      var grades = el.querySelectorAll('.selfgrade .btn');
+      btn.disabled = true;
+      ta.addEventListener('input', function () { if (!rev.classList.contains('show')) btn.disabled = !ta.value.trim(); });
+      function renderMark() {
+        var done = !!state.writes[i];
+        el.classList.toggle('done', done);
+        grades[0].textContent = done ? '✓ Marked done (tap to undo)' : 'Mine worked';
+        grades[0].classList.toggle('on', done);
+      }
+      btn.addEventListener('click', function () { rev.classList.add('show'); btn.disabled = true; });
+      grades[0].addEventListener('click', function () {
+        state.writes[i] = !state.writes[i]; save(state); renderMark(); refreshCounters();
+      });
+      grades[1].addEventListener('click', function () {
+        if (state.writes[i]) { state.writes[i] = false; save(state); renderMark(); refreshCounters(); }
+        ta.focus();
+      });
+      if (state.writes[i]) { rev.classList.add('show'); btn.disabled = true; }
+      else if (ta.value.trim()) btn.disabled = false;
+      renderMark();
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- Part 5: flashcards ----------
+     Fifteen cards, sized to the atoms THIS session has. The deck stays session-local:
+     re-testing earlier material is Part 6's job. */
+  var CARDS = [
+    { f: 'To reproduce a problem', b: 'to make it happen yourself, on demand, in a test account' },
+    { f: 'A test account', b: 'a pretend customer where nothing is real, so nothing you change can hurt anyone' },
+    { f: 'Where you never test', b: 'in a customer’s account. Looking there is fine; changing things is not' },
+    { f: 'Four marks of steps a stranger could follow', b: 'numbered, a stated starting point, one action each, exact names and values' },
+    { f: 'The starting point', b: 'the line before step 1: which account, which screen, and what is on it' },
+    { f: 'A baseline', b: 'a run where everything comes out right, kept to compare the others against' },
+    { f: 'The expected result', b: 'what should have happened' },
+    { f: 'The actual result', b: 'what did happen, as the exact value' },
+    { f: 'What must go with an expected result', b: 'where the expectation comes from' },
+    { f: 'The variable', b: 'the thing you change between one run and the next' },
+    { f: 'Why change one thing at a time', b: 'if two things change, you cannot tell which one made the difference' },
+    { f: 'What to do with every run', b: 'write it down as you make it, including the runs that work' },
+    { f: 'How wide to state a conclusion', b: 'no wider than the runs support' },
+    { f: 'The environment', b: 'the setup a problem happens in: device, app version, browser, account settings' },
+    { f: 'You cannot reproduce it', b: 'a finding, not a dead end: list the differences between your setup and the customer’s' }
+  ];
+  var pile, mastered, showingBack;
+  var fcCard = document.getElementById('flashcard'), fcText = document.getElementById('fc-text');
+  var fcSide = document.getElementById('fc-sidelbl'), fcHint = document.getElementById('fc-hint');
+  var fcControls = document.getElementById('fc-controls');
+  function initDeck() {
+    pile = CARDS.map(function (c, i) { return i; }).filter(function (i) { return !state.cards[i]; });
+    mastered = 0; for (var mk in state.cards) if (state.cards[mk]) mastered++;
+    showingBack = false;
+    document.getElementById('fc-total').textContent = CARDS.length;
+    document.getElementById('c-cards-total').textContent = CARDS.length;
+    document.getElementById('c-cards').textContent = mastered;
+    document.getElementById('fc-mastered').textContent = mastered;
+    renderCard();
+  }
+  function resetCards() { state.cards = {}; save(state); initDeck(); }
+  function renderCard() {
+    document.getElementById('fc-pile').textContent = pile.length;
+    document.getElementById('fc-mastered').textContent = mastered;
+    document.getElementById('c-cards').textContent = mastered;
+    if (pile.length === 0) {
+      fcCard.style.cursor = 'default'; fcSide.textContent = 'Deck clear';
+      fcText.innerHTML = '<span class="deck-done">All ' + CARDS.length + ' cards mastered. Use the reset button up top to run them again.</span>';
+      fcHint.textContent = ''; fcControls.style.display = 'none'; return;
+    }
+    var c = CARDS[pile[0]]; showingBack = false;
+    fcCard.style.cursor = 'pointer'; fcSide.textContent = 'Prompt · tap to flip';
+    fcText.textContent = c.f; fcHint.textContent = 'tap card to reveal the answer'; fcControls.style.display = 'none';
+  }
+  function flip() {
+    if (pile.length === 0 || showingBack) return;
+    var c = CARDS[pile[0]]; showingBack = true;
+    fcSide.textContent = 'Answer';
+    fcText.innerHTML = '<span class="fc-back">' + esc(c.b) + '</span>';
+    fcHint.textContent = 'Did you recall it?'; fcControls.style.display = 'flex';
+    if (document.activeElement === fcCard) document.getElementById('fc-got').focus();
+  }
+  fcCard.addEventListener('click', flip);
+  /* The card is a div, so Enter and Space flip it the way a click does (2026-10-17). */
+  fcCard.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+  });
+  /* renderCard() hides the buttons, so a choice made from them hands focus back to the card. */
+  function backToCard(fn) { return function () { var kb = fcControls.contains(document.activeElement); fn(); if (kb) fcCard.focus(); }; }
+  document.getElementById('fc-got').addEventListener('click', backToCard(function () { if (pile.length) { state.cards[pile[0]] = true; save(state); } pile.shift(); mastered++; renderCard(); }));
+  document.getElementById('fc-review').addEventListener('click', backToCard(function () { var f = pile.shift(); pile.push(f); renderCard(); }));
+
+  /* ---------- Part 6: quiz ----------
+     Four questions on this session (sections B, C, D, E), then one from Session 1
+     and one from Session 2 as spaced review. The correct option's length rank varies
+     across the quiz. Recheck with check-quiz.py after any edit to an option. */
+  var QUIZ = [
+    { q: 'Which of these lines is written the way a step to reproduce should be?',
+      o: ['In Start, type 10:00 pm',
+          'Add a night shift for one of the test staff',
+          'Add the entry, save it and then export the week',
+          'Go to timesheets and try the export the way the customer did'],
+      c: 0,
+      e: 'One action, the exact name of the field, and the exact value. “A night shift for one of the test staff” names neither the times nor the person, and one shift worked through the night (midnight to 8 am) exports correctly. “Add, save and export” hides three actions in one step. “The way the customer did” sends the reader off to find the ticket.',
+      part: { id: 'concept-b', label: 'B. Steps a stranger could follow' } },
+
+    { q: 'You are writing up Anita’s 10 pm to 6 am shift. Which is the best Expected result line?',
+      o: ['Hours shows 8: 10 pm to 6 am is 8 hours, and the Timesheet screen shows 8 for the same entry',
+          'The hours in the file should be correct',
+          'Hours shows 8, because that is what the customer told us it should be',
+          'Hours shows 8, obviously'],
+      c: 0,
+      e: 'An expected result is a value you can check, with where the expectation comes from. Here it has two sources: plain arithmetic, and the product’s own screen. “Correct” cannot be checked. The customer’s expectation is worth recording as hers, but alone it is the weakest source. “Obviously” gives no source at all.',
+      part: { id: 'concept-c', label: 'C. Expected against actual' } },
+
+    { q: 'Two runs for the same test staff member on a Wednesday: 2 pm to 10 pm exports correctly, and 9 pm to 5 am comes out short. Which run should come next?',
+      o: ['The same entry again, edited to run from 2 pm to 1 am',
+          'Run the 9 pm to 5 am shift five more times, to be certain that it is real',
+          'Another staff member, Saturday, 7 pm to 3 am',
+          'Ask the customer to try a few more shifts in her own account and report back'],
+      c: 0,
+      e: 'It starts from a run she already has and changes one field, End, keeping the person, the day and the start the same, so whatever happens can be read. Another person on another day with other times changes three things at once. Exporting the failing run once more, to see that it fails every time, is worth doing. Five more times tells you nothing about what sets it off. And the customer should not be asked to run experiments you can run yourself.',
+      part: { id: 'concept-d', label: 'D. Change one thing at a time' } },
+
+    { q: 'You try ticket 3105 on the test iPhone and the alert arrives. Jess uses an Android phone. What do you record?',
+      o: ['Not reproduced on an iPhone with app 5.2.0. She is on Android: retry on the Android test phone',
+          'Works as expected, no fault found',
+          'Could not reproduce, so the cause is on the customer’s side: she should check her phone’s settings and reinstall the app',
+          'Nothing yet. A failed attempt is not worth a note'],
+      c: 0,
+      e: 'Failing to reproduce a problem is a finding. The note says what was tested, how your setup differs from hers, and what the next run is. “No fault found” claims more than one run on one phone can show. Blaming her settings hands back a problem she has already checked. And leaving no note means the next agent tests the same iPhone again.',
+      part: { id: 'concept-e', label: 'E. When you cannot reproduce it' } },
+
+    { q: 'You have made six test runs for ticket 3106 and have not written to Anita yet. Where do you record what you ran, so that any colleague who opens the ticket can see it?',
+      o: ['In an internal note on the ticket',
+          'In a public reply',
+          'In your own notebook, until an engineer asks to see it',
+          'Nowhere yet'],
+      c: 0,
+      e: 'An internal note is a comment saved on the ticket that only people at your company can see. It is where you record what you checked and what you found, so the next person does not repeat it. A public reply goes to the customer, who needs the news and not six rows of test runs. Your own notebook is invisible to the colleague who opens the ticket. And nowhere means the morning gets repeated.',
+      part: { ext: 'sup-session-01.html#concept-c', label: 'Session 1, C. The anatomy of a ticket' } },
+
+    { q: 'Severity is how bad a problem is for the customer. When does a ticket’s severity change?',
+      o: ['Only when the facts change',
+          'When a deadline nears',
+          'When the customer writes in a second time',
+          'When the ticket has been waiting in the queue for a long time'],
+      c: 0,
+      e: 'Severity is set from the facts, and it changes only when the facts do. A deadline getting closer, a repeat contact and a long wait are all urgency: they raise priority, which is how soon the ticket must be handled, and priority can change with the clock.',
+      part: { ext: 'sup-session-02.html#concept-d', label: 'Session 2, D. Severity: how bad' } }
+  ];
+  function buildQuiz() {
+    var wrap = document.getElementById('quiz'); var answered = 0, quizCorrect = 0;
+    document.getElementById('c-quiz').textContent = '0';
+    document.getElementById('c-quiz-total').textContent = QUIZ.length;
+    QUIZ.forEach(function (item, qi) {
+      var el = document.createElement('div'); el.className = 'card';
+      el.innerHTML =
+        '<div class="ch"><span class="cn">Q' + (qi+1) + '</span><span class="cd">check</span></div>' +
+        '<div class="prompt">' + esc(item.q) + '</div><div class="opts"></div>' +
+        '<div class="reveal"><div class="verdict"></div><p class="ex"></p><p class="backlink"></p></div>';
+      var opts = el.querySelector('.opts'), rev = el.querySelector('.reveal');
+      var choices = shuffle(item.o.map(function (text, i) { return { text: text, correct: i === item.c }; }));
+      var correctIdx = 0;
+      choices.forEach(function (c, i) { if (c.correct) correctIdx = i; });
+      choices.forEach(function (choice, oi) {
+        var b = document.createElement('button'); b.className = 'opt';
+        b.innerHTML = '<span class="key">' + LETTERS[oi] + '</span><span>' + esc(choice.text) + '</span>';
+        b.addEventListener('click', function () {
+          if (el.dataset.done) return; el.dataset.done = '1'; answered++;
+          var ok = choice.correct; if (ok) quizCorrect++;
+          state.quiz[qi] = ok; (state.quizPick = state.quizPick || {})[qi] = choice.text; save(state);
+          document.getElementById('c-quiz').textContent = quizCorrect;
+          Array.prototype.forEach.call(opts.children, function (bb, i) {
+            bb.disabled = true;
+            if (i === correctIdx) bb.classList.add('correct');
+            else if (i === oi) bb.classList.add('wrong');
+            else bb.classList.add('dim');
+          });
+          rev.classList.add('show', ok ? 'right' : 'wrong');
+          rev.querySelector('.verdict').textContent = ok ? '✓ Correct' : '✗ Answer: ' + LETTERS[correctIdx];
+          rev.querySelector('.ex').textContent = item.e;
+          if (item.part) {
+            var bl = rev.querySelector('.backlink');
+            /* Styling lives in the .pt rule, not here: an inline font-family cannot be
+               found by reading the stylesheet. */
+            if (item.part.ext) {
+              /* A spaced-review question: the concept lives in an earlier session,
+                 so this leaves the page instead of scrolling it. */
+              bl.innerHTML = '<a class="pt" href="' + item.part.ext + '" target="_blank" rel="noopener">↗ Review: ' + esc(item.part.label) + '</a>';
+            } else {
+              bl.innerHTML = '<a class="pt" href="#' + item.part.id + '">↑ Review: ' + esc(item.part.label) + '</a>';
+              bl.querySelector('a').addEventListener('click', function (e) {
+                e.preventDefault();
+                var target = document.getElementById(item.part.id);
+                if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              });
+            }
+          }
+          if (answered === QUIZ.length) {
+            var f = document.getElementById('final');
+            f.textContent = quizCorrect >= 5
+              ? 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Solid. Do the 15-minute review with this page closed, then tick S03 on your Hub and move on to Session 4.'
+              : 'Quick check: ' + quizCorrect + '/' + QUIZ.length + '. Use the review links above to revisit each miss, then reset this part and retry before moving on.';
+          }
+        });
+        opts.appendChild(b);
+      });
+      if (qi in state.quiz) {
+        /* Replay the option the learner actually picked (2026-12-10). The pick is saved as
+           text because the options are shuffled on every load. No saved pick, or one that
+           no longer fits the saved verdict, falls back to the first option that does. */
+        var pick = (state.quizPick || {})[qi], pickIdx = -1;
+        choices.forEach(function (c, i) { if (c.text === pick) pickIdx = i; });
+        if (pickIdx < 0 || choices[pickIdx].correct !== !!state.quiz[qi]) pickIdx = state.quiz[qi] ? correctIdx : (correctIdx === 0 ? 1 : 0);
+        opts.children[pickIdx].click();
+      }
+      wrap.appendChild(el);
+    });
+  }
+
+  /* ---------- per-part + whole-session reset ---------- */
+  function resetTasks() {
+    state.tasks = {}; save(state);
+    Array.prototype.forEach.call(document.querySelectorAll('input[data-task]'), function (cb) { cb.checked = false; });
+    refreshCounters();
+  }
+  function resetDrills() {
+    document.getElementById('drills').innerHTML = ''; drillCorrect = {}; state.drills = {}; state.drillText = {}; save(state); buildDrills(); refreshCounters();
+  }
+  function resetArrange() {
+    state.parsons = {}; state.faded = {}; save(state);
+    document.getElementById('parsons').innerHTML = ''; document.getElementById('faded').innerHTML = '';
+    buildParsons(); buildFaded();
+  }
+  function resetWrites() {
+    state.writes = {}; state.writeText = {}; save(state);
+    document.getElementById('writes').innerHTML = ''; buildWrites(); refreshCounters();
+  }
+  function resetQuiz() {
+    document.getElementById('quiz').innerHTML = ''; document.getElementById('final').textContent = ''; state.quiz = {}; state.quizPick = {}; save(state); buildQuiz();
+  }
+
+  document.getElementById('reset-part-1').addEventListener('click', resetTasks);
+  document.getElementById('reset-part-2').addEventListener('click', resetDrills);
+  document.getElementById('reset-part-3').addEventListener('click', resetArrange);
+  document.getElementById('reset-part-4').addEventListener('click', resetWrites);
+  document.getElementById('reset-part-5').addEventListener('click', resetCards);
+  document.getElementById('reset-part-6').addEventListener('click', resetQuiz);
+
+  document.getElementById('reset-all').addEventListener('click', function () {
+    resetTasks(); resetDrills(); resetArrange(); resetWrites(); resetQuiz(); resetCards();
+  });
+
+  /* Select the queue block for copying. Selection only, which works in every
+     browser and inside the artifact sandbox; the clipboard API is tried on top and
+     the hint says "copied" only if it actually succeeded. */
+  (function () {
+    var btn = document.getElementById('lab-select'), hint = document.getElementById('lab-select-hint');
+    var block = document.getElementById('lab-block');
+    if (!btn || !block) return;
+    btn.addEventListener('click', function () {
+      var r = document.createRange(); r.selectNodeContents(block);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      hint.textContent = 'Selected, not copied yet: press Ctrl+C, or Cmd+C on a Mac';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(block.textContent).then(function () {
+            hint.textContent = 'Copied: now paste it into the top-left cell';
+          }, function () {});
+        }
+      } catch (e) {}
+    });
+  })();
+
+  /* initial build */
+  buildDrills(); buildParsons(); buildFaded(); buildWrites(); buildQuiz(); initDeck();
+  refreshCounters();
+
+  /* ---- Export / import ALL progress (shared across the Hub and every session on this origin) ---- */
+  (function () {
+    function collectProgress() {
+      var out = {};
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k) { out[k] = localStorage.getItem(k); }
+      }
+      return out;
+    }
+    var sHint = document.getElementById('save-hint');
+    var xb = document.getElementById('export-btn'), ib = document.getElementById('import-btn'), sFile = document.getElementById('import-file');
+    if (xb) xb.addEventListener('click', function () {
+      var blob = new Blob([JSON.stringify(collectProgress())], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'learning-hub-progress.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (sHint) sHint.textContent = 'Downloaded learning-hub-progress.json';
+    });
+    if (ib) ib.addEventListener('click', function () { sFile.click(); });
+    if (sFile) sFile.addEventListener('change', function () {
+      var file = sFile.files && sFile.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var data;
+        try { data = JSON.parse(reader.result); } catch (e) { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        if (!data || typeof data !== 'object') { if (sHint) sHint.textContent = 'That file is not a valid progress file.'; return; }
+        var n = 0;
+        for (var k in data) { try { localStorage.setItem(k, data[k]); n++; } catch (e) {} }
+        if (sHint) sHint.textContent = 'Imported ' + n + ' section(s). Reloading...';
+        setTimeout(function () { location.reload(); }, 700);
+      };
+      reader.readAsText(file);
+      sFile.value = '';
+    });
+  })();
+</script>
+
+</body>
+</html>
